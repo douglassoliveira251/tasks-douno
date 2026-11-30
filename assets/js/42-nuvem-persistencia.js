@@ -119,6 +119,10 @@ export function normalizeRemoteData(data){
   try{ normalizeState(); } finally { G.state = saved; }
   return data;
 }
+/* a versão informada é diferente da que esta sessão já leu? */
+export function nuvemMudou(updatedAt){
+  return !updatedAt || !cloudBaseUpdatedAt || Date.parse(updatedAt) !== Date.parse(cloudBaseUpdatedAt);
+}
 export function adoptCloudRow(row){
   cloudBaseUpdatedAt = row ? row.updated_at : null;
   cloudBaseSnapshot = makeSyncSnapshot(G.state);

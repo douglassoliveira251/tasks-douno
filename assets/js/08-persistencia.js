@@ -6,7 +6,7 @@ import { updateFileStatus } from './09-atualizacao-do-sistema.js';
 import { currentCommentKey, saveCommentDrafts } from './16-painel-lateral-de-tarefa.js';
 import { writeStateToFile } from './41-vinculo-de-arquivo-base.js';
 import { serializarEstado } from './66-biblioteca-conteudo.js';
-import { adoptCloudRow, showToast } from './42-nuvem-persistencia.js';
+import { adoptCloudRow, nuvemMudou, showToast } from './42-nuvem-persistencia.js';
 import { render } from './48-render-principal.js';
 import { NOTAS_UI, PAINEL_TAREFA } from './estado-ui.js';
 
@@ -170,6 +170,10 @@ export async function refreshFromCloudIfSafe(){
   if(cloudRefreshInFlight) return;
   cloudRefreshInFlight = true;
   try{
+    /* confere só a versão: sem mudança na nuvem não troca os dados nem redesenha a tela (o redesenho a cada
+       conferência recarregava a skill ou a página aberta na Biblioteca e perdia a posição da leitura) */
+    const versao = await G.fetchCloudStateRow(true);
+    if(versao && !nuvemMudou(versao.updated_at)) return;
     const data = await G.fetchCloudStateRow();
     /* A busca é assíncrona — o usuário pode ter começado a editar algo
        enquanto ela estava em andamento. Se isso aconteceu, descarta o

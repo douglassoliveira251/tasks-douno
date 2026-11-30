@@ -76,4 +76,25 @@ test.describe('Sincronização com a nuvem', () => {
 
     expect(result.titleNoRace).toBe('Vindo da nuvem');
   });
+
+  test('nuvem sem mudança: não baixa o estado, não troca os dados nem redesenha a tela', async ({ page }) => {
+    await gotoApp(page, { view: 'tasks' });
+    const r = await page.evaluate(async () => {
+      cloudSession = { user: { id: 'fake-id', email: 'teste@teste.com' } };
+      const versao = '2026-11-30T10:00:00.000Z';
+      adoptCloudRow({ updated_at: versao });
+      const original = fetchCloudStateRow;
+      const pedidos = [];
+      fetchCloudStateRow = async (semData) => { pedidos.push(!!semData); return { updated_at: versao, data: JSON.parse(JSON.stringify(state)) }; };
+      const antes = state;
+      const marca = document.createElement('i'); marca.id = 'marca'; document.getElementById('viewTitle').appendChild(marca);
+      await refreshFromCloudIfSafe();
+      const out = { pedidos, mesmo: state === antes, marca: !!document.getElementById('marca') };
+      fetchCloudStateRow = original; cloudSession = null;
+      return out;
+    });
+    expect(r.pedidos).toEqual([true]);
+    expect(r.mesmo).toBe(true);
+    expect(r.marca).toBe(true);
+  });
 });

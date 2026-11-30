@@ -1,3 +1,6 @@
+## [3.66.3] - 2026-11-30
+- Sincronização: a conferência periódica (45 s e foco) busca só updated_at e não troca o estado nem redesenha a tela se a nuvem não mudou.
+
 ## [3.66.2] - 2026-11-27
 - Visual: abas do painel da tarefa com ícones (Phosphor note-pencil e link); aba ativa com título em --ink e sublinhado azul.
 
