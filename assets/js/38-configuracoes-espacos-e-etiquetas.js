@@ -1,6 +1,7 @@
 import { G } from './globais.js';
 import { DEFAULT_COLORS } from './01-estado.js';
-import { markDirty } from './08-persistencia.js';
+import { flushAutoSave, markDirty } from './08-persistencia.js';
+import { sbClient } from './02-nuvem.js';
 import { catById, escapeHtml, uid } from './10-helpers.js';
 import { openConfirmPortal } from './13-portais-de-tarefa.js';
 import { icon } from './icones.js';
@@ -26,6 +27,7 @@ export function renderCategoriesPanel(panel){
       <button type="button" class="btn primary" id="addCatBtn">+ Adicionar</button>
     </div>
     <div id="catRows"></div>
+    <div id="catDigestGeral"></div>
     <div class="tag-order-row">
       <span class="settings-order-label">Ordenar por:</span>
       <select class="tp-select settings-order-select" id="catOrderSelect">
@@ -78,6 +80,66 @@ function spaceUsage(catId){
   return { n, total: n.tarefas + n.agendas + n.notas + n.projetos, text: parts.join(' · ') };
 }
 
+/* E-mail próprio do espaço para o resumo diário. Em branco, o espaço vai para o e-mail principal. */
+const emailAberto = new Set();
+const EMAIL_OK = /^[^\s@<>,;"']+@[^\s@<>,;"']+\.[^\s@<>,;"']+$/;
+const MAX_DESTINOS = 5; // mesmo limite da função daily-digest
+
+function linhaEmail(cat){
+  return `<div class="cat-mail">
+    <input type="email" class="tp-input cat-mail-input" value="${escapeHtml(cat.digestEmail || '')}" maxlength="120" placeholder="Em branco: vai para o e-mail principal" aria-label="E-mail do resumo diário de ${escapeHtml(cat.name)}">
+    <button type="button" class="btn ghost small cat-mail-test">Enviar teste</button>
+    <p class="cat-mail-msg" role="status">Resumo diário deste espaço, às 7h.</p>
+  </div>`;
+}
+
+/* grava o que foi digitado; devolve false (e explica) quando o endereço não serve */
+function salvarEmail(cat, input, msg){
+  const v = input.value.trim().toLowerCase();
+  const erro = (t) => { msg.textContent = t; msg.classList.add('erro'); return false; };
+  if(v && !EMAIL_OK.test(v)) return erro('Endereço inválido. Confira e tente de novo.');
+  const outros = new Set(G.state.categories.filter(c => c !== cat && c.digestEmail).map(c => c.digestEmail));
+  if(v && !outros.has(v) && outros.size >= MAX_DESTINOS) return erro('Limite de ' + MAX_DESTINOS + ' endereços diferentes.');
+  msg.classList.remove('erro');
+  if(v !== (cat.digestEmail || '')){
+    if(v) cat.digestEmail = v; else delete cat.digestEmail;
+    msg.textContent = v ? 'Salvo.' : 'Este espaço vai para o e-mail principal.';
+    markDirty();
+  }
+  return true;
+}
+
+async function enviarTesteResumo(cat, input, msg, botao){
+  if(!salvarEmail(cat, input, msg)) return;
+  const diz = (t, erro) => { msg.textContent = t; msg.classList.toggle('erro', !!erro); };
+  if(!cat.digestEmail) return diz('Preencha um e-mail para testar.', true);
+  if(!sbClient || !G.cloudSession) return diz('O teste só funciona com a conta na nuvem conectada.', true);
+  botao.disabled = true;
+  diz('Enviando…');
+  try{
+    await flushAutoSave(); // a função lê o endereço já gravado na nuvem
+    const { data, error } = await sbClient.functions.invoke('daily-digest', { body: { test: true, categoryId: cat.id } });
+    if(error){
+      let motivo = '';
+      try{ motivo = (await error.context.json()).error || ''; }catch(e){}
+      throw new Error(motivo);
+    }
+    diz('Teste enviado para ' + ((data && data.email) || cat.digestEmail) + '. Confira também o spam.');
+  }catch(e){
+    console.error('Envio de teste do resumo falhou', e);
+    diz(e.message || 'Não foi possível enviar o teste agora.', true);
+  }finally{ botao.disabled = false; }
+}
+
+/* aparece só quando algum espaço tem e-mail próprio */
+function pintarResumoGeral(){
+  const box = document.getElementById('catDigestGeral');
+  if(!box) return;
+  if(!G.state.categories.some(c => c.digestEmail)){ box.innerHTML = ''; return; }
+  box.innerHTML = `<label class="cat-mail-geral"><input type="checkbox" id="digestGeralChk" ${G.state.digestGeral === false ? '' : 'checked'}><span>Receber também o resumo geral (todos os espaços) no e-mail principal</span></label>`;
+  box.querySelector('input').onchange = (e) => { G.state.digestGeral = e.target.checked; markDirty(); };
+}
+
 export function renderCatRows(focusId){
   const rows = document.getElementById('catRows');
   if(!rows) return;
@@ -88,6 +150,7 @@ export function renderCatRows(focusId){
     const isDef = G.state.defaultCategoryFilter === cat.id;
     const row = document.createElement('div');
     row.className = 'tag-row-settings cat-row-settings';
+    const aberto = emailAberto.has(cat.id);
     row.dataset.id = cat.id;
     row.innerHTML = `
       ${gripHtml('Arrastar para reordenar o espaço')}
@@ -95,8 +158,21 @@ export function renderCatRows(focusId){
       <input type="text" class="tag-name-input" value="${escapeHtml(cat.name)}" maxlength="40" aria-label="Nome do espaço">
       <span class="tag-row-use cat-row-use">${use.total === 0 ? 'Sem uso' : use.text}</span>
       <button type="button" class="tag-del cat-star${isDef ? ' active' : ''}" title="${isDef ? 'Espaço padrão' : 'Definir como espaço padrão'}" aria-label="Definir como espaço padrão" aria-pressed="${isDef}">${icon('star', isDef ? 'fill' : 'regular')}</button>
+      <button type="button" class="tag-del cat-mail-btn${cat.digestEmail ? ' active' : ''}" title="${cat.digestEmail ? 'Resumo diário para ' + escapeHtml(cat.digestEmail) : 'E-mail do resumo diário'}" aria-label="E-mail do resumo diário de ${escapeHtml(cat.name)}" aria-expanded="${aberto}">${icon('envelope-simple')}</button>
       <button type="button" class="tag-del cat-del" title="Remover" aria-label="Remover espaço">${icon('trash')}</button>
+      ${aberto ? linhaEmail(cat) : ''}
     `;
+    row.querySelector('.cat-mail-btn').onclick = () => {
+      if(aberto) emailAberto.delete(cat.id); else emailAberto.add(cat.id);
+      renderCatRows();
+    };
+    if(aberto){
+      const input = row.querySelector('.cat-mail-input'), msg = row.querySelector('.cat-mail-msg'), teste = row.querySelector('.cat-mail-test');
+      const marca = () => { row.querySelector('.cat-mail-btn').classList.toggle('active', !!cat.digestEmail); pintarResumoGeral(); };
+      input.addEventListener('change', () => { salvarEmail(cat, input, msg); marca(); });
+      input.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); salvarEmail(cat, input, msg); marca(); } });
+      teste.onclick = () => { const p = enviarTesteResumo(cat, input, msg, teste); marca(); return p; };
+    }
     row.querySelector('.cat-star').onclick = () => {
       G.state.defaultCategoryFilter = G.state.defaultCategoryFilter === cat.id ? null : cat.id;
       markDirty();
@@ -130,6 +206,7 @@ export function renderCatRows(focusId){
     rows.appendChild(row);
     if(cat.id === focusId){ nameInput.focus(); nameInput.select(); }
   });
+  pintarResumoGeral();
   makeSortable(rows, { rowSel: '.cat-row-settings', onReorder: ids => {
     const map = new Map(G.state.categories.map(c => [c.id, c]));
     G.state.categories = ids.map(id => map.get(id)).filter(Boolean);

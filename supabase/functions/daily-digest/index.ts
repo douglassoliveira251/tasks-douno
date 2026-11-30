@@ -278,13 +278,128 @@ function buildDigestHtml(today: string, g: Digest): string {
 </body></html>`;
 }
 
+/* ===== Destinos por espaço =====
+   Cada espaço pode ter um e-mail próprio (category.digestEmail). Espaços com o mesmo endereço vão juntos num resumo.
+   O e-mail principal recebe o resumo geral (tudo) ou, com digestGeral = false, só o que não tem destino próprio. */
+const EMAIL_RE = /^[^\s@<>,;"']+@[^\s@<>,;"']+\.[^\s@<>,;"']+$/;
+const MAX_DESTINOS = 5; // endereços extras por conta: o remetente é nosso, não pode virar disparo em massa
+
+type Envio = { to: string; data: any; spaces: string[] };
+
+function normEmail(x: unknown): string {
+  const e = String(x || "").trim().toLowerCase();
+  return e.length <= 120 && EMAIL_RE.test(e) ? e : "";
+}
+
+function recorte(stateData: any, vale: (categoryId: string) => boolean): any {
+  const f = (arr: any) => (Array.isArray(arr) ? arr.filter((x: any) => vale(x.categoryId)) : []);
+  return { ...stateData, tasks: f(stateData.tasks), events: f(stateData.events), projects: f(stateData.projects) };
+}
+
+function planejarEnvios(stateData: any): Envio[] {
+  const main = String(stateData.profile?.email || "").trim();
+  if (!main) return [];
+  const categories: any[] = Array.isArray(stateData.categories) ? stateData.categories : [];
+  const destinos = new Map<string, any[]>();
+  for (const c of categories) {
+    const e = normEmail(c.digestEmail);
+    if (!e || e === main.toLowerCase()) continue;
+    if (!destinos.has(e) && destinos.size >= MAX_DESTINOS) continue;
+    destinos.set(e, [...(destinos.get(e) || []), c]);
+  }
+  if (!destinos.size) return [{ to: main, data: stateData, spaces: [] }];
+
+  const envios: Envio[] = [];
+  const separados = new Set([...destinos.values()].flat().map((c) => c.id));
+  if (stateData.digestGeral !== false) {
+    envios.push({ to: main, data: stateData, spaces: [] });
+  } else {
+    const resto = recorte(stateData, (id) => !separados.has(id));
+    const nomes = categories.filter((c) => !separados.has(c.id)).map((c) => String(c.name || ""));
+    if (nomes.length || resto.tasks.length || resto.events.length) envios.push({ to: main, data: resto, spaces: nomes });
+  }
+  for (const [to, cats] of destinos) {
+    const ids = new Set(cats.map((c) => c.id));
+    envios.push({ to, data: recorte(stateData, (id) => ids.has(id)), spaces: cats.map((c) => String(c.name || "")) });
+  }
+  return envios;
+}
+
+async function enviar(envio: Envio, today: string, teste = false) {
+  const g = buildDigest(envio.data, today);
+  const nomes = envio.spaces.join(", ").replace(/[\r\n]+/g, " ");
+  let html = buildDigestHtml(today, g);
+  if (nomes) html = html.replace("Seu dia em números", `Seu dia em números · ${escapeHtml(nomes)}`);
+  const parts = [];
+  if (g.overdue.length) parts.push(`${g.overdue.length} atrasada(s)`);
+  if (g.dueToday.length) parts.push(`${g.dueToday.length} com prazo hoje`);
+  if (g.followOnly.length) parts.push(`${g.followOnly.length} para retomar`);
+  if (g.todayEvents.length) parts.push(`${g.todayEvents.length} compromisso(s)`);
+
+  const resp = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: "DOUNO Tasks <tasks@douno.com.br>",
+      to: [envio.to],
+      subject: `${teste ? "[Teste] " : ""}Seu resumo diário${nomes ? ` (${nomes})` : ""} — ${parts.length ? parts.join(", ") : "tudo em dia"}`,
+      html,
+    }),
+  });
+  return { email: envio.to, status: resp.status, ok: resp.ok };
+}
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+}
+
+/* trava simples contra cliques repetidos no teste (vale por instância da função) */
+const ultimoTeste = new Map<string, number>();
+
+/* Botão "Enviar teste" do app: usuário logado, lê só os dados dele e só envia para o endereço já salvo no espaço. */
+async function enviarTeste(req: Request): Promise<Response> {
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!token) return json({ error: "Não autenticado." }, 401);
+  const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+  const { data: userData, error: userErr } = await supabase.auth.getUser(token);
+  const user = userData?.user;
+  if (userErr || !user) return json({ error: "Sessão inválida." }, 401);
+
+  let payload: any;
+  try { payload = await req.json(); } catch { return json({ error: "JSON inválido." }, 400); }
+
+  const { data: row, error } = await supabase.from("taskin_state").select("data").eq("user_id", user.id).maybeSingle();
+  if (error || !row) return json({ error: "Não consegui ler seus dados." }, 500);
+  const stateData: any = (row as any).data || {};
+  const cat = (stateData.categories || []).find((c: any) => c.id === payload?.categoryId);
+  const to = normEmail(cat?.digestEmail);
+  if (!to) return json({ error: "Este espaço não tem um e-mail válido salvo." }, 400);
+  const envio = planejarEnvios({ ...stateData, profile: { ...stateData.profile, email: user.email } })
+    .find((e) => e.to.toLowerCase() === to);
+  if (!envio) return json({ error: `Limite de ${MAX_DESTINOS} endereços diferentes atingido.` }, 400);
+
+  const agora = Date.now();
+  if (agora - (ultimoTeste.get(user.id) || 0) < 30000) return json({ error: "Aguarde meio minuto antes de outro teste." }, 429);
+  ultimoTeste.set(user.id, agora);
+
+  const r = await enviar(envio, todaySaoPaulo(), true);
+  return r.ok ? json({ ok: true, email: to }) : json({ error: "O serviço de e-mail recusou o envio." }, 502);
+}
+
 Deno.serve(async (req: Request) => {
-  if (!TRIGGER_SECRET || req.headers.get("x-trigger-secret") !== TRIGGER_SECRET) {
-    return new Response("Unauthorized", { status: 401 });
-  }
-  if (!RESEND_API_KEY) {
-    return new Response("RESEND_SECRET_API não configurada.", { status: 500 });
-  }
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (!RESEND_API_KEY) return json({ error: "RESEND_SECRET_API não configurada." }, 500);
+  const segredo = req.headers.get("x-trigger-secret");
+  if (!segredo) return enviarTeste(req);
+  if (!TRIGGER_SECRET || segredo !== TRIGGER_SECRET) return new Response("Unauthorized", { status: 401 });
 
   const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
   const { data: rows, error } = await supabase.from("taskin_state").select("data");
@@ -296,35 +411,10 @@ Deno.serve(async (req: Request) => {
   const results = [];
 
   for (const row of rows || []) {
-    const stateData = (row as any).data || {};
-    const email = stateData.profile?.email;
-    if (!email) continue;
-
-    const g = buildDigest(stateData, today);
-    const html = buildDigestHtml(today, g);
-    const parts = [];
-    if (g.overdue.length) parts.push(`${g.overdue.length} atrasada(s)`);
-    if (g.dueToday.length) parts.push(`${g.dueToday.length} com prazo hoje`);
-    if (g.followOnly.length) parts.push(`${g.followOnly.length} para retomar`);
-    if (g.todayEvents.length) parts.push(`${g.todayEvents.length} compromisso(s)`);
-
-    const resp = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "DOUNO Tasks <tasks@douno.com.br>",
-        to: [email],
-        subject: parts.length ? `Seu resumo diário — ${parts.join(", ")}` : "Seu resumo diário — tudo em dia",
-        html,
-      }),
-    });
-    results.push({ email, status: resp.status, ok: resp.ok });
+    for (const envio of planejarEnvios((row as any).data || {})) {
+      results.push(await enviar(envio, today));
+    }
   }
 
-  return new Response(JSON.stringify({ sent: results }), {
-    headers: { "Content-Type": "application/json" },
-  });
+  return json({ sent: results });
 });

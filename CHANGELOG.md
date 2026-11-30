@@ -1,3 +1,6 @@
+## [3.67.0] - 2026-11-30
+- Resumo diário: e-mail por espaço (category.digestEmail), até 5 endereços extras, botão de teste e opção de manter o resumo geral (digestGeral). Exige publicar a função daily-digest no Supabase.
+
 ## [3.66.3] - 2026-11-30
 - Sincronização: a conferência periódica (45 s e foco) busca só updated_at e não troca o estado nem redesenha a tela se a nuvem não mudou.
 
