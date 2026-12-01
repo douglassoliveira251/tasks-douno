@@ -4803,8 +4803,12 @@ body.lib-dragging #libTree [data-folder], body.lib-dragging #libTree .lib-space{
 .tp-follow-trigger-label{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}
 .tp-follow-trigger em{white-space:nowrap;}
 
-/* v3.56.3: calendário próprio do "Retomar em" (Cancelar / OK) e prazo que cabe no celular */
-.modal.tp-fcal{width:min(340px, calc(100vw - 32px)); padding:16px 16px 12px; border-radius:18px; background:var(--surface); color:var(--ink);}
+/* v3.56.3: calendário próprio do "Retomar em" e prazo que cabe no celular */
+/* abre junto do campo, sem escurecer a tela; a camada transparente só serve para fechar ao clicar fora */
+#tpFcalOv{background:transparent;}
+.modal.tp-fcal{position:fixed; width:296px; max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); overflow:auto; padding:12px 12px 10px; border-radius:14px; border:1px solid var(--border); box-shadow:0 14px 36px rgba(0,0,0,.28); background:var(--surface); color:var(--ink);}
+[data-theme="dark"] .modal.tp-fcal{box-shadow:0 14px 36px rgba(0,0,0,.55);}
+.fcal-anchor{outline:2px solid var(--primary); outline-offset:1px; border-radius:8px;}
 .tp-fcal-t{font-size:11px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; color:var(--ink-faint); margin-bottom:6px;}
 .tp-fcal-h{display:flex; align-items:center; justify-content:space-between; margin:0 2px 10px; font-size:15px;}
 .tp-fcal-h b{font-weight:700;}
@@ -4812,15 +4816,11 @@ body.lib-dragging #libTree [data-folder], body.lib-dragging #libTree .lib-space{
 .tp-fcal-nav:hover{background:var(--surface-2);}
 .tp-fcal-w, .tp-fcal-g{display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; text-align:center;}
 .tp-fcal-w span{font-size:11px; color:var(--ink-faint); padding:4px 0; font-weight:600;}
-.tp-fcal-day{border:0; background:none; color:var(--ink); font:inherit; font-size:13.5px; height:36px; border-radius:50%; cursor:pointer; padding:0;}
+.tp-fcal-day{border:0; background:none; color:var(--ink); font:inherit; font-size:13.5px; height:32px; border-radius:50%; cursor:pointer; padding:0;}
 .tp-fcal-day:hover{background:var(--surface-2);}
 .tp-fcal-day.today{box-shadow:inset 0 0 0 1px var(--primary);}
 .tp-fcal-day.sel{background:var(--primary); color:#fff; font-weight:700;}
-.tp-fcal-f{display:flex; justify-content:flex-end; gap:6px; margin-top:12px; padding-top:10px; border-top:1px solid var(--border);}
-.tp-fcal-cancel, .tp-fcal-ok{border:0; background:none; font:inherit; font-size:14px; font-weight:700; padding:10px 14px; border-radius:10px; cursor:pointer;}
-.tp-fcal-cancel{color:var(--ink-soft);}
-.tp-fcal-ok{color:var(--primary);}
-.tp-fcal-ok:hover, .tp-fcal-cancel:hover{background:var(--surface-2);}
+.tp-fcal-f{display:flex; margin-top:8px; padding-top:4px; border-top:1px solid var(--border);}
 @media (max-width:768px){
   .tp-box .tp-row2 .tp-date-input{font-size:11.5px; letter-spacing:-.04em; padding-right:0;}
   .tp-box .tp-row2 .tp-date-input::-webkit-calendar-picker-indicator{margin-left:0; padding:0; width:12px;}
@@ -4831,10 +4831,8 @@ body.lib-dragging #libTree [data-folder], body.lib-dragging #libTree .lib-space{
   .tp-follow-trigger em{margin-left:2px;}
   .tp-follow-trigger .tp-status-chevron{display:none;}
 }
-.tp-fcal-clear{border:0; background:none; font:inherit; font-size:13px; font-weight:600; color:var(--danger); padding:10px 4px; cursor:pointer; margin-right:auto;}
-.tp-fcal-btns{display:flex; gap:6px;}
+.tp-fcal-clear{border:0; background:none; font:inherit; font-size:13px; font-weight:600; color:var(--danger); padding:8px 4px; cursor:pointer;}
 .tp-fcal-day:disabled{color:var(--ink-faint); opacity:.45; cursor:default; background:none;}
-.tp-fcal-f{align-items:center;}
 /* o campo de data do Prazo não recebe o toque (abre o calendário do app); o horário segue normal */
 #tpDate{pointer-events:none;}
 #tpDate ~ .tp-time-input{pointer-events:auto;}
@@ -4948,7 +4946,7 @@ body.lib-dragging #libTree [data-folder], body.lib-dragging #libTree .lib-space{
 @media (max-width:1280px){ .dv-lc-foot{flex-wrap:wrap;} }
 
 /* v3.60.1: calendário de prazo e retomar mostra os dias do mês vizinho, mais claros; clicar abre aquele mês */
-.tp-fcal-oth{border:0; background:none; color:var(--ink-faint); font:inherit; font-size:13.5px; height:36px; border-radius:50%; cursor:pointer; padding:0; opacity:.6;}
+.tp-fcal-oth{border:0; background:none; color:var(--ink-faint); font:inherit; font-size:13.5px; height:32px; border-radius:50%; cursor:pointer; padding:0; opacity:.6;}
 .tp-fcal-oth:hover{background:var(--surface-2); opacity:1;}
 .tp-fcal-oth.today{box-shadow:inset 0 0 0 1px var(--primary);}
 .tp-fcal-oth.sel{background:var(--primary); color:#fff; font-weight:700; opacity:1;}

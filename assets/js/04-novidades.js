@@ -4,6 +4,7 @@
    APP_VERSION): é ela que decide se o painel abre sozinho e se a bolinha
    aparece no menu. */
 export const WHATS_NEW = [
+  { version:'3.68.0', date:'30/11/2026', title:'Calendário junto do campo', text:'Nas tarefas, o calendário de Prazo e de Retomar em agora abre junto do campo, sem escurecer a tela. Clicar no dia já salva; clicar fora ou apertar Esc fecha sem mudar nada.' },
   { version:'3.67.0', date:'30/11/2026', title:'Resumo diário por espaço', text:'Em Configurações > Espaços, o ícone de envelope permite escolher um e-mail para o resumo diário de cada espaço e enviar um teste. O e-mail principal continua recebendo o resumo geral, se você quiser.' },
   { version:'3.66.3', date:'30/11/2026', title:'Tela não recarrega sozinha', text:'A tela só é atualizada quando algo realmente mudou na nuvem. Uma skill ou página aberta na Biblioteca não recarrega mais de tempos em tempos.' },
   { version:'3.66.2', date:'27/11/2026', title:'Abas da tarefa com ícones', text:'Detalhamento e Relacionados ganharam ícones. A aba selecionada mantém a linha azul, com o título na cor do texto principal.' },

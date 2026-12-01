@@ -1,3 +1,6 @@
+## [3.68.0] - 2026-11-30
+- Tarefas: calendário de Prazo e Retomar em abre ancorado no campo (abaixo; sem espaço, acima), sem escurecer o fundo. Clique no dia salva e fecha (saem Cancelar e OK; "Remover prazo" continua). Esc fecha só o calendário.
+
 ## [3.67.0] - 2026-11-30
 - Resumo diário: e-mail por espaço (category.digestEmail), até 5 endereços extras, botão de teste e opção de manter o resumo geral (digestGeral). Exige publicar a função daily-digest no Supabase.
 

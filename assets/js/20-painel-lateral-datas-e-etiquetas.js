@@ -100,17 +100,33 @@ export function bindTpDates(panel, task){
   });
 }
 
-/* Calendário próprio (sem o nativo): dia escolhido + Cancelar / OK. Usado em Retomar em (Personalizada) e no Prazo.
-   opts: { title, min, max (AAAA-MM-DD ou ''), onPick(ymd|null), clearLabel (texto do botão de limpar, opcional) } */
+/* Calendário próprio (sem o nativo), aberto junto do campo: clicar no dia salva e fecha; clicar fora ou Esc não muda nada.
+   Usado em Retomar em (Personalizada) e no Prazo.
+   opts: { title, anchor() (campo onde abrir), min, max (AAAA-MM-DD ou ''), onPick(ymd|null), clearLabel (texto do botão de limpar, opcional) } */
 const FCAL_MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 export function openFollowCal(current, opts = {}){
-  let sel = current || todayStr();
+  const sel = current || todayStr();
   let view = sel.slice(0, 7);
   const min = opts.min || '', max = opts.max || '';
   let ov = document.getElementById('tpFcalOv');
   if(!ov){ ov = document.createElement('div'); ov.id = 'tpFcalOv'; ov.className = 'overlay'; ov.innerHTML = '<div class="modal tp-fcal" role="dialog"></div>'; document.body.appendChild(ov); }
   const modal = ov.firstElementChild;
-  const close = () => ov.classList.remove('show');
+  const anchor = () => (opts.anchor ? opts.anchor() : null);
+  /* abaixo do campo; sem espaço, acima; sempre dentro da tela */
+  const place = () => {
+    const a = anchor(); if(!a) return;
+    const r = a.getBoundingClientRect(), w = modal.offsetWidth, h = modal.offsetHeight, gap = 6, edge = 8;
+    let top = r.bottom + gap;
+    if(top + h > window.innerHeight - edge) top = r.top - gap - h >= edge ? r.top - gap - h : Math.max(edge, window.innerHeight - edge - h);
+    modal.style.top = top + 'px';
+    modal.style.left = Math.max(edge, Math.min(r.left, window.innerWidth - edge - w)) + 'px';
+  };
+  const close = () => {
+    ov.classList.remove('show');
+    window.removeEventListener('resize', place);
+    document.querySelectorAll('.fcal-anchor').forEach(el => el.classList.remove('fcal-anchor'));
+  };
+  const pick = (v) => { close(); opts.onPick && opts.onPick(v); };
   const paint = () => {
     const [y, m] = view.split('-').map(Number);
     const first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate();
@@ -118,8 +134,8 @@ export function openFollowCal(current, opts = {}){
     let cells = '';
     const fmt = (yy, mm, dd) => yy + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
     const isOff = (ymd) => (min && ymd < min) || (max && ymd > max);
-    /* dias do mês vizinho (mais claros): clicar escolhe a data e já abre aquele mês */
-    const oth = (yy, mm, dd) => { const ymd = fmt(yy, mm, dd); return '<button type="button" class="tp-fcal-oth' + (ymd === sel ? ' sel' : '') + (ymd === today ? ' today' : '') + '" data-d="' + ymd + '" data-go="1"' + (isOff(ymd) ? ' disabled' : '') + ' aria-pressed="' + (ymd === sel) + '">' + dd + '</button>'; };
+    /* dias do mês vizinho (mais claros): também podem ser escolhidos */
+    const oth = (yy, mm, dd) => { const ymd = fmt(yy, mm, dd); return '<button type="button" class="tp-fcal-oth' + (ymd === sel ? ' sel' : '') + (ymd === today ? ' today' : '') + '" data-d="' + ymd + '"' + (isOff(ymd) ? ' disabled' : '') + ' aria-pressed="' + (ymd === sel) + '">' + dd + '</button>'; };
     const pm = new Date(y, m - 2, 1), pDays = new Date(y, m - 1, 0).getDate();
     for(let i = first - 1; i >= 0; i--) cells += oth(pm.getFullYear(), pm.getMonth() + 1, pDays - i);
     for(let d = 1; d <= days; d++){
@@ -133,29 +149,31 @@ export function openFollowCal(current, opts = {}){
       '<div class="tp-fcal-h"><button type="button" class="tp-fcal-nav" data-nav="-1" aria-label="Mês anterior">‹</button><b>' + FCAL_MESES[m - 1].replace(/^./, c => c.toUpperCase()) + ' ' + y + '</b><button type="button" class="tp-fcal-nav" data-nav="1" aria-label="Próximo mês">›</button></div>' +
       '<div class="tp-fcal-w"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>' +
       '<div class="tp-fcal-g">' + cells + '</div>' +
-      '<div class="tp-fcal-f">' + (opts.clearLabel ? '<button type="button" class="tp-fcal-clear" id="tpFcalClear">' + escapeHtml(opts.clearLabel) + '</button>' : '<span></span>') + '<span class="tp-fcal-btns"><button type="button" class="tp-fcal-cancel" id="tpFcalCancel">Cancelar</button><button type="button" class="tp-fcal-ok" id="tpFcalOk">OK</button></span></div>';
-    modal.querySelectorAll('[data-nav]').forEach(b => { b.onclick = () => { const [yy, mm] = view.split('-').map(Number); const d = new Date(yy, mm - 1 + Number(b.dataset.nav), 1); view = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); paint(); }; });
-    modal.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => { sel = b.dataset.d; if(b.dataset.go) view = sel.slice(0, 7); paint(); }; });
-    modal.querySelector('#tpFcalCancel').onclick = close;
+      (opts.clearLabel ? '<div class="tp-fcal-f"><button type="button" class="tp-fcal-clear" id="tpFcalClear">' + escapeHtml(opts.clearLabel) + '</button></div>' : '');
+    modal.querySelectorAll('[data-nav]').forEach(b => { b.onclick = (e) => { e.stopPropagation(); const [yy, mm] = view.split('-').map(Number); const d = new Date(yy, mm - 1 + Number(b.dataset.nav), 1); view = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); paint(); place(); }; });
+    modal.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => pick(b.dataset.d); });
     const clr = modal.querySelector('#tpFcalClear');
-    if(clr) clr.onclick = () => { opts.onPick && opts.onPick(null); close(); };
-    modal.querySelector('#tpFcalOk').onclick = () => { opts.onPick && opts.onPick(sel); close(); };
+    if(clr) clr.onclick = () => pick(null);
   };
   ov.onclick = (e) => { if(e.target === ov) close(); };
-  ov.onkeydown = (e) => { if(e.key === 'Escape') close(); };
+  /* Esc fecha só o calendário, não a tarefa */
+  ov.onkeydown = (e) => { if(e.key === 'Escape'){ e.stopPropagation(); close(); } };
   paint();
   ov.classList.add('show');
+  const a = anchor(); if(a) a.classList.add('fcal-anchor');
+  place();
+  window.addEventListener('resize', place);
   setTimeout(() => { const b = modal.querySelector('.tp-fcal-day.sel') || modal.querySelector('.tp-fcal-day:not([disabled])'); if(b) b.focus(); }, 30);
 }
 
 /* Data de retomar: o calendário fica no lugar do nativo; limpar está no menu do campo */
 function pickFollow(current){
-  openFollowCal(current, { title: 'Retomar em', onPick: (v) => { const t = getOrCreateActiveTask(); if(t){ t.followUpDate = v; markDirty(); } } });
+  openFollowCal(current, { title: 'Retomar em', anchor: () => document.getElementById('tpFollowTrigger'), onPick: (v) => { const t = getOrCreateActiveTask(); if(t){ t.followUpDate = v; markDirty(); } } });
 }
 
 /* Prazo: mesmo calendário; respeita as datas da etapa e a hora padrão, igual ao campo */
 function pickDue(current, inp){
-  openFollowCal(current, { title: 'Prazo', min: inp.min, max: inp.max, clearLabel: 'Remover prazo', onPick: (v) => applyDue(v, inp) });
+  openFollowCal(current, { title: 'Prazo', anchor: () => document.getElementById('tpDate')?.parentElement, min: inp.min, max: inp.max, clearLabel: 'Remover prazo', onPick: (v) => applyDue(v, inp) });
 }
 function applyDue(v, inp){
   const t = getOrCreateActiveTask(); if(!t) return;
