@@ -1,3 +1,6 @@
+## [3.68.1] - 2026-12-07
+- Tarefas: a descrição tem altura fixa (160px, ajustável pela alça) no modo de edição e de leitura; texto maior rola dentro do campo em vez de esticar o painel.
+
 ## [3.68.0] - 2026-11-30
 - Tarefas: calendário de Prazo e Retomar em abre ancorado no campo (abaixo; sem espaço, acima), sem escurecer o fundo. Clique no dia salva e fecha (saem Cancelar e OK; "Remover prazo" continua). Esc fecha só o calendário.
 

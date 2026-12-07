@@ -117,9 +117,7 @@ export function bindTpSpaceAndLinks(panel, task){
 /* Descrição e anexos. */
 export function bindTpDescriptionAndAttachments(panel, task){
   const descEl = document.getElementById('tpDesc');
-  const growDesc = () => { if(descEl.scrollHeight > descEl.clientHeight) descEl.style.height = Math.min(descEl.scrollHeight + 2, Math.round(window.innerHeight * 0.6)) + 'px'; };
-  descEl.addEventListener('input', growDesc);
-  growDesc();
+  /* altura fixa (CSS): texto maior que o campo rola por dentro, sem empurrar o resto da tela */
   document.getElementById('tpDesc').addEventListener('blur', e => {
     const t = getOrCreateActiveTask(); if(!t) return;
     const antes = t.description || '';
@@ -139,7 +137,7 @@ export function bindTpDescriptionAndAttachments(panel, task){
     descEl.style.display = ver ? 'none' : '';
     if(ver) descView.innerHTML = renderMencoes(descEl.value);
   };
-  const editaDesc = () => { syncDesc(true); descEl.focus(); descEl.setSelectionRange(descEl.value.length, descEl.value.length); growDesc(); };
+  const editaDesc = () => { syncDesc(true); descEl.focus(); descEl.setSelectionRange(descEl.value.length, descEl.value.length); };
   bindMencaoClicks(descView);
   descView.addEventListener('click', (e) => { if(!e.target.closest('[data-men-task], a')) editaDesc(); });
   descView.addEventListener('keydown', (e) => { if(e.target === descView && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); editaDesc(); } });
