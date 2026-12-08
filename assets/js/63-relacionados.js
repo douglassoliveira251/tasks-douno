@@ -2,11 +2,11 @@ import { G } from './globais.js';
 import { markDirty } from './08-persistencia.js';
 import { escapeHtml, fmtDate, fold, todayStr } from './10-helpers.js';
 import { STATUS_CONFIG } from './12-render-tasks.js';
-import { getOrCreateActiveTask, openTaskPanel } from './16-painel-lateral-de-tarefa.js';
+import { closeTaskPanel, getOrCreateActiveTask, openTaskPanel } from './16-painel-lateral-de-tarefa.js';
 import { openNoteComposer } from './24-render-notes.js';
 import { eventColor } from './25-calendario.js';
 import { openEventComposer } from './28-calendario-eventos.js';
-import { ensureProjectOverlay } from './31-projetos.js';
+import { defaultProjectTab, ensureProjectOverlay, projectById, projectColor, projectIconSvg, projectStatus } from './31-projetos.js';
 import { render } from './48-render-principal.js';
 import { LIB_TYPES, openLibraryItem } from './57-biblioteca.js';
 import { icon } from './icones.js';
@@ -15,6 +15,7 @@ import { PAINEL_TAREFA } from './estado-ui.js';
 /* ===================== ABA "RELACIONADOS" DO PAINEL DA TAREFA =====================
    Tarefas relacionadas: task.relatedTaskIds (ids). O vínculo vale nos dois lados: a lista mostra as que esta tarefa escolheu
    e as que escolheram esta; tirar o vínculo (×) remove dos dois lados e nunca apaga a tarefa.
+   Projetos relacionados: task.relatedProjectIds (ids). É só uma ligação de consulta: a tarefa NÃO entra no projeto (projectId/stageId não mudam).
    Notas e documentos: notas ligadas pela própria nota (linkedTaskId) ou escolhidas aqui, e itens da Biblioteca: task.docs = [{ k: 'lib' | 'note', id }].
    Agenda: eventos com linkedTaskId desta tarefa. O × só desfaz o vínculo. */
 
@@ -30,6 +31,9 @@ export function relatedTasks(task){
   const mine = new Set(task.relatedTaskIds || []);
   tasksAll().forEach(t => { if(t.id !== task.id && (t.relatedTaskIds || []).includes(task.id)) mine.add(t.id); });
   return tasksAll().filter(t => t.id !== task.id && mine.has(t.id));
+}
+export function relatedProjects(task){
+  return (task.relatedProjectIds || []).map(id => projectById(id)).filter(Boolean);
 }
 function relatedDocs(task){
   const out = [];
@@ -51,7 +55,7 @@ function agendaIsPast(ev){
 }
 export function relCount(task){
   if(!task || !task.id) return 0;
-  return relatedTasks(task).length + relatedDocs(task).length + agendasOf(task).length;
+  return relatedTasks(task).length + relatedProjects(task).length + relatedDocs(task).length + agendasOf(task).length;
 }
 
 /* Cita (@) numa descrição/comentário: o vínculo nasce só para as tarefas que acabaram de ser citadas. */
@@ -59,6 +63,22 @@ export function addRelatedTask(task, otherId){
   if(!task || !otherId || task.id === otherId) return;
   if(relatedTasks(task).some(t => t.id === otherId)) return;
   task.relatedTaskIds = (task.relatedTaskIds || []).concat(otherId);
+}
+export function addRelatedProject(task, projectId){
+  if(!task || !projectId || !projectById(projectId)) return;
+  if((task.relatedProjectIds || []).includes(projectId)) return;
+  task.relatedProjectIds = (task.relatedProjectIds || []).concat(projectId);
+}
+function removeRelatedProject(task, projectId){
+  task.relatedProjectIds = (task.relatedProjectIds || []).filter(id => id !== projectId);
+}
+/* abre o projeto (tela de projetos) fechando o painel da tarefa */
+export function abrirProjeto(id){
+  if(!projectById(id)) return;
+  closeTaskPanel(true);
+  G.activeProjectId = id; G.projectTab = defaultProjectTab(); G.selectedStageId = null;
+  G.currentView = 'projects';
+  render();
 }
 function removeRelatedTask(task, otherId){
   task.relatedTaskIds = (task.relatedTaskIds || []).filter(id => id !== otherId);
@@ -87,6 +107,14 @@ function taskRow(t){
     <span class="rl-bar" style="background:${pr}"></span>
     <span class="rl-nm"><b>${escapeHtml(t.title || 'Sem título')}</b><small${late ? ' class="late"' : ''}>${escapeHtml(meta)}</small></span>
     ${xBtn('Tirar o vínculo')}</div>`;
+}
+function projRow(p){
+  let sub = 'Projeto';
+  try{ const st = projectStatus(p); sub += ' · ' + st.pct + '% concluído' + (st.late ? ' · com atraso' : ''); }catch(e){}
+  return `<div class="rl-row" data-open="project:${escapeHtml(p.id)}" tabindex="0" role="button" title="Abrir projeto">
+    <span class="rl-ib" style="color:${projectColor(p)}">${projectIconSvg(p.icon || 'briefcase')}</span>
+    <span class="rl-nm"><b>${escapeHtml(p.name || 'Sem nome')}</b><small>${escapeHtml(sub)}</small></span>
+    ${xBtn('Tirar a relação')}</div>`;
 }
 function docRow(d){
   return `<div class="rl-row" data-open="${d.k}:${escapeHtml(d.id)}" data-via="${d.via}" tabindex="0" role="button" title="Abrir">
@@ -118,11 +146,11 @@ function openPicker(opts){
       ${opts.tabs ? `<div class="pdoc-tabs">${opts.tabs.map(([k, l]) => `<button type="button" class="${st.tab === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</div>` : ''}
       <div class="pdoc-search">${icon('magnifying-glass')}<input type="text" id="trelQ" placeholder="${opts.placeholder}" value="${escapeHtml(st.q)}" autocomplete="off"></div>
       <div class="pdoc-list">${rows.length ? rows.map(r => `<label class="pdoc-pr"><input type="checkbox" data-pk="${escapeHtml(r.key)}" ${st.sel.has(r.key) ? 'checked' : ''}><span class="rl-pk"><b>${escapeHtml(r.title)}</b><small>${escapeHtml(r.sub)}</small></span></label>`).join('') : `<div class="proj-side-sub pdoc-empty">${opts.empty}</div>`}</div>
-      <div class="pdoc-foot"><button type="button" class="btn ghost small" id="trelCancel">Cancelar</button><button type="button" class="btn small" id="trelOk" ${n ? '' : 'disabled'}>${n ? 'Vincular ' + n : 'Vincular'}</button></div>`;
+      <div class="pdoc-foot"><button type="button" class="btn ghost small" id="trelCancel">Cancelar</button><button type="button" class="btn small" id="trelOk" ${n ? '' : 'disabled'}>${n ? (opts.ok || 'Vincular') + ' ' + n : (opts.ok || 'Vincular')}</button></div>`;
     modal.querySelectorAll('[data-t]').forEach(b => { b.onclick = () => { st.tab = b.dataset.t; st.q = ''; paint(); }; });
     const qi = modal.querySelector('#trelQ');
     qi.oninput = () => { st.q = qi.value; const pos = qi.selectionStart; paint(); const q2 = modal.querySelector('#trelQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
-    modal.querySelectorAll('[data-pk]').forEach(c => { c.onchange = () => { if(c.checked) st.sel.add(c.dataset.pk); else st.sel.delete(c.dataset.pk); const ok = modal.querySelector('#trelOk'); ok.disabled = !st.sel.size; ok.textContent = st.sel.size ? 'Vincular ' + st.sel.size : 'Vincular'; }; });
+    modal.querySelectorAll('[data-pk]').forEach(c => { c.onchange = () => { if(c.checked) st.sel.add(c.dataset.pk); else st.sel.delete(c.dataset.pk); const ok = modal.querySelector('#trelOk'); ok.disabled = !st.sel.size; ok.textContent = st.sel.size ? (opts.ok || 'Vincular') + ' ' + st.sel.size : (opts.ok || 'Vincular'); }; });
     modal.querySelector('#trelCancel').onclick = close;
     modal.querySelector('#trelOk').onclick = () => { if(!st.sel.size) return; close(); opts.onOk(Array.from(st.sel)); };
   };
@@ -141,6 +169,17 @@ function pickTasks(task){
       .sort((a, b) => (a.done - b.done) || ((b.createdAt || 0) - (a.createdAt || 0))).slice(0, 80)
       .map(t => ({ key: t.id, title: t.title || 'Sem título', sub: '#' + (t.shortId || '') + ' · ' + statusLabel(t) + (t.dueDate ? ' · prazo ' + fmtDate(t.dueDate) : '') })),
     onOk: (ids) => { const t = getOrCreateActiveTask(); if(!t) return; ids.forEach(id => addRelatedTask(t, id)); markDirty(); },
+  });
+}
+/* Relacionar projetos: só cria a ligação, não move a tarefa para dentro do projeto */
+function pickProjects(task){
+  const taken = new Set((task.relatedProjectIds || []));
+  openPicker({
+    title: 'Relacionar projetos', ok: 'Relacionar', placeholder: 'Buscar projeto…', empty: 'Nenhum projeto encontrado.',
+    list: (tab, q) => (G.state.projects || []).filter(p => !taken.has(p.id)).filter(p => !q || fold(p.name).includes(q))
+      .sort((a, b) => fold(a.name).localeCompare(fold(b.name)))
+      .map(p => { let sub = 'Projeto'; try{ sub += ' · ' + projectStatus(p).pct + '% concluído'; }catch(e){} return { key: p.id, title: p.name || 'Sem nome', sub }; }),
+    onOk: (ids) => { const t = getOrCreateActiveTask(); if(!t) return; ids.forEach(id => addRelatedProject(t, id)); markDirty(); },
   });
 }
 function pickDocs(task){
@@ -167,6 +206,7 @@ export const tabAtual = (task) => (PAINEL_TAREFA.tpTabTask === (task.id || 'new'
 export function relPaneHtml(task){
   return `<div class="tp-pane tp-pane-rel" id="tpPaneRel"${tabAtual(task) === 'rel' ? '' : ' hidden'}>
     <section class="rl-card" id="tpRelTasks"></section>
+    <section class="rl-card" id="tpRelProjs"></section>
     <section class="rl-card" id="tpRelDocs"></section>
     <section class="rl-card" id="tpAgendaField"></section>
   </div>`;
@@ -186,6 +226,7 @@ export function bindTpRelacionados(panel, task){
   const abre = (el) => {
     const [k, id] = el.dataset.open.split(/:(.*)/s);
     if(k === 'task') openTaskPanel(id);
+    else if(k === 'project') abrirProjeto(id);
     else if(k === 'note'){ const n = notesAll().find(x => x.id === id); if(n){ G.currentView = 'notes'; render(); openNoteComposer(n); } }
     else if(k === 'lib'){ const it = libItems().find(x => x.id === id); if(it){ if(G.activeCategoryFilter && it.categoryId !== G.activeCategoryFilter) G.activeCategoryFilter = null; openLibraryItem(id); } }
     else if(k === 'event'){ const ev = G.state.events.find(x => x.id === id); if(ev) openEventComposer(ev); }
@@ -210,6 +251,21 @@ export function bindTpRelacionados(panel, task){
       const id = row.dataset.open.slice(5);
       const t = getOrCreateActiveTask(); if(!t) return;
       removeRelatedTask(t, id); markDirty();
+    };
+  });
+
+  /* projetos (só relacionados, sem vincular a tarefa ao projeto) */
+  const projs = relatedProjects(task);
+  const bp = document.getElementById('tpRelProjs');
+  bp.innerHTML = head('briefcase', 'Projetos relacionados', projs.length, addBtn('tpAddRelProj', 'Relacionar')) +
+    (projs.length ? '<div class="rl-list">' + projs.map(projRow).join('') + '</div>' : '<div class="rl-empty">Nenhum projeto relacionado</div>');
+  liga(bp);
+  bp.querySelector('#tpAddRelProj').onclick = (e) => { e.stopPropagation(); pickProjects(task); };
+  bp.querySelectorAll('.rl-row').forEach(row => {
+    row.querySelector('[data-x]').onclick = (e) => {
+      e.stopPropagation();
+      const t = getOrCreateActiveTask(); if(!t) return;
+      removeRelatedProject(t, row.dataset.open.slice(8)); markDirty();
     };
   });
 

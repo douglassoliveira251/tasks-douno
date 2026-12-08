@@ -4963,6 +4963,9 @@ body.lib-dragging #libTree [data-folder], body.lib-dragging #libTree .lib-space{
 .men{color:var(--primary); font-weight:600; cursor:pointer; border-radius:3px;}
 .men:hover{text-decoration:underline;}
 .men.done{color:var(--ink-faint);}
+.men-id.men-pj{display:inline-flex; align-items:center; color:var(--ink-soft);}
+.men-id.men-pj svg{flex:none;}
+.men.men-proj{text-decoration:underline dotted; text-underline-offset:3px;}
 .men.gone{cursor:default; color:var(--ink-faint); text-decoration:line-through;}
 .men:focus-visible{outline:2px solid var(--primary); outline-offset:1px;}
 [data-theme="dark"] .men{color:#9CC4FF;}

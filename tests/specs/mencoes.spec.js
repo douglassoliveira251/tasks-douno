@@ -119,3 +119,71 @@ test('descrição com link aparece em modo leitura e o clique no link não entra
   await page.locator('#tpDescView').click({ position: { x: 5, y: 60 } });
   await expect(page.locator('#tpDesc')).toBeVisible();
 });
+
+/* ---------- projetos no @ ---------- */
+const seedProj = () => {
+  const c = state.categories[0].id;
+  state.projects = [
+    { id: 'pj1', name: 'Reforma da sede', categoryId: c, stages: [], startDate: '', endDate: '', icon: 'building-2', color: '#3B82F6' },
+    { id: 'pj2', name: 'Migração de servidores', categoryId: c, stages: [], startDate: '', endDate: '', icon: 'laptop', color: '#8B5CF6' },
+  ];
+};
+
+test('@ lista projetos; escolher só relaciona (a tarefa não entra no projeto) e o chip abre o projeto', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await gotoApp(page, { view: 'tasks' });
+  await page.evaluate(seed);
+  await page.evaluate(seedProj);
+  await page.evaluate(() => render());
+  const desc = page.locator('#tpDesc');
+  const pop = page.locator('.men-pop');
+  // sem texto: aparecem tarefas e projetos
+  await desc.click();
+  await desc.pressSequentially('Ver @');
+  await expect(pop.locator('.men-r')).toHaveCount(4); // 2 tarefas abertas (fora a própria) + 2 projetos
+  await expect(pop.locator('.men-pj')).toHaveCount(2);
+  // com texto: o projeto aparece pelo nome
+  await desc.fill('Ver @refor');
+  await expect(pop.locator('.men-r')).toHaveCount(1);
+  await expect(pop.locator('.men-r').first()).toContainText('Reforma da sede');
+  await expect(pop.locator('.men-r').first()).toContainText('projeto');
+  await page.screenshot({ path: 'test-results/mencoes-projeto-pop.png' });
+  await desc.press('Enter');
+  expect(await desc.inputValue()).toBe('Ver @[proj:pj1 Reforma da sede] ');
+  // sair do campo: chip do projeto; relacionado, mas sem vincular a tarefa ao projeto
+  await page.locator('#tpName').evaluate(el => el.blur());
+  await page.locator('.tp-label', { hasText: 'Descrição' }).click();
+  await expect(page.locator('#tpDescView .men-proj')).toContainText('Reforma da sede');
+  const t = await page.evaluate(() => ({ rel: state.tasks[0].relatedProjectIds, proj: state.tasks[0].projectId || null, etapa: state.tasks[0].stageId || null }));
+  expect(t).toEqual({ rel: ['pj1'], proj: null, etapa: null });
+  // aba Relacionados mostra o projeto
+  await page.locator('#tpTabs [data-tab="rel"]').click();
+  await expect(page.locator('#tpRelProjs .rl-row')).toHaveCount(1);
+  await expect(page.locator('#tpRelProjs')).toContainText('Reforma da sede');
+  await page.screenshot({ path: 'test-results/mencoes-projeto-relacionados.png' });
+  // relacionar outro pelo botão
+  await page.locator('#tpAddRelProj').click();
+  await page.locator('.pdoc-pr', { hasText: 'Migração de servidores' }).locator('input').check();
+  await expect(page.locator('#trelOk')).toHaveText('Relacionar 1');
+  await page.locator('#trelOk').click();
+  await expect(page.locator('#tpRelProjs .rl-row')).toHaveCount(2);
+  // tirar a relação não apaga o projeto
+  await page.locator('#tpRelProjs .rl-row').last().locator('[data-x]').click();
+  await expect(page.locator('#tpRelProjs .rl-row')).toHaveCount(1);
+  expect(await page.evaluate(() => state.projects.length)).toBe(2);
+  // o chip abre o projeto
+  await page.locator('#tpTabs [data-tab="det"]').click();
+  await page.locator('#tpDescView .men-proj').click();
+  await expect.poll(() => page.evaluate(() => ({ v: currentView, p: activeProjectId }))).toEqual({ v: 'projects', p: 'pj1' });
+});
+
+test('@ cita projeto que foi removido: chip cinza e sem relação ativa', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await gotoApp(page, { view: 'tasks' });
+  await page.evaluate(seed);
+  await page.evaluate(seedProj);
+  await page.evaluate(() => { state.tasks[0].description = 'Foi @[proj:pj1 Reforma da sede] antes'; state.tasks[0].relatedProjectIds = ['pj1']; state.projects = state.projects.filter(p => p.id !== 'pj1'); render(); });
+  await expect(page.locator('#tpDescView .men.gone')).toContainText('Reforma da sede');
+  await page.locator('#tpTabs [data-tab="rel"]').click();
+  await expect(page.locator('#tpRelProjs .rl-row')).toHaveCount(0);
+});

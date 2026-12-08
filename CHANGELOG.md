@@ -1,3 +1,6 @@
+## [3.69.0] - 2026-12-08
+- Tarefas: o @ (descrição e comentários) lista também projetos; escolher grava @[proj:ID Nome] (chip que abre o projeto) e relaciona o projeto à tarefa em task.relatedProjectIds, sem alterar projectId/stageId. Nova seção "Projetos relacionados" na aba Relacionados, com seletor "Relacionar".
+
 ## [3.68.1] - 2026-12-07
 - Tarefas: a descrição tem altura fixa (160px, ajustável pela alça) no modo de edição e de leitura; texto maior rola dentro do campo em vez de esticar o painel.
 
