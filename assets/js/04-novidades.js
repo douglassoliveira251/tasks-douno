@@ -4,6 +4,7 @@
    APP_VERSION): é ela que decide se o painel abre sozinho e se a bolinha
    aparece no menu. */
 export const WHATS_NEW = [
+  { version:'3.69.1', date:'08/12/2026', title:'Descrição mais compacta', text:'O campo de descrição da tarefa mostra 5 linhas; se o texto for maior, a barra de rolagem aparece por dentro do campo.' },
   { version:'3.69.0', date:'08/12/2026', title:'Projetos no @ das tarefas', text:'Ao digitar @ na descrição ou nos comentários, a lista agora também mostra os projetos. Escolher um projeto só o relaciona à tarefa (aba Relacionados > Projetos relacionados): a tarefa não entra no projeto. Dá para relacionar também pelo botão Relacionar.' },
   { version:'3.68.1', date:'07/12/2026', title:'Descrição com tamanho fixo', text:'O campo de descrição da tarefa não cresce mais com textos longos: ele mantém o tamanho e ganha barra de rolagem por dentro, deixando o resto da tarefa sempre à vista.' },
   { version:'3.68.0', date:'30/11/2026', title:'Calendário junto do campo', text:'Nas tarefas, o calendário de Prazo e de Retomar em agora abre junto do campo, sem escurecer a tela. Clicar no dia já salva; clicar fora ou apertar Esc fecha sem mudar nada.' },
