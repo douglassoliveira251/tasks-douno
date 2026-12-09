@@ -5046,8 +5046,6 @@ body.lib-dragging #libTree [data-folder], body.lib-dragging #libTree .lib-space{
 }
 
 /* ===== Nota em formato Lista (v3.70.0) ===== */
-body[data-view="notes"] .tn-new-split{display:grid; height:32px;}
-body[data-view="notes"] .tn-new-btn{border-radius:10px 0 0 10px;}
 .task-menu-item.tpl-item .nk-txt{display:flex; flex-direction:column; align-items:flex-start; gap:1px;}
 .task-menu-item.tpl-item[data-kind]{flex-direction:row; align-items:center; gap:10px;}
 .task-menu-item.tpl-item[data-kind] svg{width:18px; height:18px; color:var(--primary);}

@@ -89,7 +89,7 @@ export function toggleNewMenu(force){
 function newBtnMode(){
   const v = G.currentView;
   if(v === 'tasks') return { label: 'Nova tarefa', title: 'Nova tarefa', run: () => { G.currentView = 'tasks'; openNewTaskPanel(); } };
-  if(v === 'notes') return { label: 'Nova nota', title: 'Nova nota', run: () => { openNoteComposer(); } };
+  if(v === 'notes') return { label: 'Nova', title: 'Nova nota ou nova lista', menu: true, noteKinds: true };
   if(v === 'calendar') return { label: 'Novo evento', title: 'Novo evento', run: () => { openEventComposer(null, G.calendarFocusDate); } };
   if(v === 'projects'){
     const pr = G.activeProjectId ? projectById(G.activeProjectId) : null;
@@ -108,22 +108,16 @@ export function syncNewButton(){
   b.title = m.title;
   b.setAttribute('aria-label', m.title);
   b.classList.toggle('has-menu', !!m.menu);
-  const sp = document.getElementById('newBtnSplit');
-  if(sp){
-    const notas = G.currentView === 'notes';
-    sp.title = notas ? 'Escolher entre nota e lista' : 'Criar a partir de um template';
-    sp.setAttribute('aria-label', notas ? 'Escolher o formato da nova nota: nota ou lista' : 'Escolher template para a nova tarefa');
-  }
   if(m.menu) b.setAttribute('aria-haspopup', 'menu'); else { b.removeAttribute('aria-haspopup'); b.removeAttribute('aria-expanded'); closeNewMenu(); }
 }
 document.addEventListener('douno:rendered', syncNewButton);
-/* Nas Notas, a setinha ao lado do botão escolhe o formato da nova nota: texto ou lista */
+/* Nas Notas, o botão "Nova ▾" abre a escolha: nova nota (texto) ou nova lista */
 function openNoteKindMenu(anchorBtn){
   const portal = ensureTaskMenuPortal();
   portal.style.minWidth = '260px';
   portal.innerHTML = '<div class="tpl-menu-head">Criar</div>'
-    + `<button type="button" class="task-menu-item tpl-item" data-kind="text">${icon('file-text')}<span class="nk-txt"><b>Nota</b><small>Texto livre, com formatação</small></span></button>`
-    + `<button type="button" class="task-menu-item tpl-item" data-kind="list">${icon('list-bullets')}<span class="nk-txt"><b>Lista</b><small>Itens para marcar, com seções e progresso</small></span></button>`;
+    + `<button type="button" class="task-menu-item tpl-item" data-kind="text">${icon('file-text')}<span class="nk-txt"><b>Nova nota</b><small>Texto livre, com formatação</small></span></button>`
+    + `<button type="button" class="task-menu-item tpl-item" data-kind="list">${icon('list-bullets')}<span class="nk-txt"><b>Nova lista</b><small>Itens para marcar, com seções e progresso</small></span></button>`;
   const rect = anchorBtn.getBoundingClientRect();
   portal.style.top = Math.round(rect.bottom + 6) + 'px';
   portal.style.left = Math.round(Math.max(8, Math.min(rect.right - 260, window.innerWidth - 276))) + 'px';
@@ -133,16 +127,13 @@ function openNoteKindMenu(anchorBtn){
     b.onclick = (e) => { e.stopPropagation(); closeAllTaskMenus(); G.currentView = 'notes'; openNoteComposer(undefined, undefined, b.dataset.kind); };
   });
 }
-document.getElementById('newBtnSplit').onclick = (e) => {
-  e.stopPropagation();
-  const wrap = document.getElementById('newMenuWrap');
-  if(G.currentView === 'notes') openNoteKindMenu(wrap); else openTemplatePickMenu(wrap);
-};
+document.getElementById('newBtnSplit').onclick = (e) => { e.stopPropagation(); openTemplatePickMenu(document.getElementById('newMenuWrap')); };
 document.addEventListener('douno:novo-menu', () => toggleNewMenu(true));
 btn().onclick = (e) => {
   e.stopPropagation();
   const m = newBtnMode();
-  if(m.menu) toggleNewMenu(); else m.run();
+  if(m.noteKinds) openNoteKindMenu(document.getElementById('newMenuWrap'));
+  else if(m.menu) toggleNewMenu(); else m.run();
 };
 syncNewButton();
 document.addEventListener('click', (e) => {

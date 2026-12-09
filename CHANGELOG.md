@@ -1,5 +1,8 @@
+## [3.70.1] - 2026-12-09
+- Notas: o botão de criar vira um só, "Nova ▾" (com a setinha dentro), e abre as opções Nova nota e Nova lista; some a seta separada ao lado de "Nova nota".
+
 ## [3.70.0] - 2026-12-09
-- Notas: novo formato **Lista**. A seta ao lado de "Nova nota" (e "Lista" no menu Novo) cria uma nota de itens marcáveis: Enter cria o próximo item, quantidade opcional, seções com contador, reordenar pela alça (mouse e toque), barra de progresso, "Desmarcar tudo" e "Ocultar concluídos". Concluídos ficam no lugar, riscados.
+- Notas: novo formato **Lista**. O botão "Nova ▾" das Notas (opções Nova nota e Nova lista; "Lista" também no menu Novo) cria uma nota de itens marcáveis: Enter cria o próximo item, quantidade opcional, seções com contador, reordenar pela alça (mouse e toque), barra de progresso, "Desmarcar tudo" e "Ocultar concluídos". Concluídos ficam no lugar, riscados.
 - Notas: na lista lateral a nota-lista mostra ícone, andamento (n de m) e os itens que faltam na prévia. Alternar Texto | Lista converte a nota (ao voltar para Texto sem mexer nos itens, o texto original com formatação é restaurado). Duplicar copia os itens; exportar em Markdown gera "- [ ] / - [x]".
 - Dados: nota ganha `kind` ('text' | 'list'), `items` [{id,text,qty,done,sectionId}], `sections` [{id,name}], `hideDone` e `textBackup`; o campo `body` continua preenchido com o texto dos itens (busca, prévia e PDF funcionam). Notas antigas viram kind 'text' na normalização. Sem vínculo de itens com tarefas nesta versão.
 

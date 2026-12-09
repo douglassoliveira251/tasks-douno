@@ -1,19 +1,20 @@
 import { test, expect } from '@playwright/test';
 import { gotoApp } from './helpers.js';
 
-/* Nota em formato Lista: criada pela setinha do botão "Nova nota", itens marcáveis, seções, progresso e conversão. */
+/* Nota em formato Lista: criada pelo botão "Nova" (Nova nota | Nova lista), itens marcáveis, seções, progresso e conversão. */
 test.describe('Notas — formato Lista', () => {
   test.beforeEach(async ({ page }) => { await gotoApp(page, { view: 'notes' }); });
 
   async function novaLista(page){
-    await page.locator('#newBtnSplit').click();
+    await page.locator('#newBtn').click();
     await page.locator('#taskMenuPortal [data-kind="list"]').click();
     await expect(page.locator('.note-composer-inline[data-kind="list"]')).toBeVisible();
   }
 
-  test('a setinha do botão oferece Nota e Lista; Lista abre o editor de itens', async ({ page }) => {
-    await expect(page.locator('#newBtnSplit')).toBeVisible();
-    await page.locator('#newBtnSplit').click();
+  test('o botão Nova abre as opções Nova nota e Nova lista; Lista abre o editor de itens', async ({ page }) => {
+    await expect(page.locator('#newBtnLabel')).toHaveText('Nova');
+    await expect(page.locator('#newBtnSplit')).toBeHidden();
+    await page.locator('#newBtn').click();
     await expect(page.locator('#taskMenuPortal [data-kind="text"]')).toBeVisible();
     await expect(page.locator('#taskMenuPortal [data-kind="list"]')).toBeVisible();
     await page.locator('#taskMenuPortal [data-kind="list"]').click();
