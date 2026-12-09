@@ -29,7 +29,7 @@ Um lugar dentro do sistema para guardar o que não é tarefa, nota nem agenda, m
 | Snippets e comandos | Nome, linguagem (PowerShell, SQL, Linux…), código, botão copiar. |
 | Modelos de texto | E-mails, atas, relatórios. Texto reaproveitável, com copiar. |
 | Referências e conhecimento | Texto mais longo; pode reaproveitar o editor das Notas. |
-| Checklists | Lista de itens marcáveis, reutilizável. |
+| Checklists | Lista de itens marcáveis, reutilizável. (As listas dentro das Notas saíram na v3.70.0; aqui ficam só os modelos reutilizáveis que geram uma nota-lista.) |
 | Leituras, cursos | Tratados como Links com status (lido, progresso), não como tipos separados no início. |
 | Documentos e arquivos | Só depois: exige armazenamento, limite de tamanho, custo e backup. |
 

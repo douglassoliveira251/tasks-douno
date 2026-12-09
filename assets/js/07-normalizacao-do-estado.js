@@ -102,6 +102,12 @@ export function normalizeState(){
     if(n.attachments === undefined) n.attachments = [];
     if(n.tagIds === undefined) n.tagIds = [];
     if(n.linkedTaskId === undefined) n.linkedTaskId = null;
+    if(n.kind !== 'list') n.kind = 'text';
+    if(n.kind === 'list'){
+      if(!Array.isArray(n.items)) n.items = [];
+      if(!Array.isArray(n.sections)) n.sections = [];
+      n.hideDone = !!n.hideDone;
+    }
     if(n.pinnedAt === undefined) n.pinnedAt = n.pinned ? (n.updatedAt || Date.now()) : null;
   });
   G.state.tasks.forEach(t => { if(!['baixa','media','alta','critica'].includes(t.priority)) t.priority = 'media'; }); // prioridade é obrigatória

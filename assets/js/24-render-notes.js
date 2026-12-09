@@ -11,11 +11,12 @@ import { noteSpaceKey, renderNotes } from './29-notas-lista.js';
 import { icon } from './icones.js';
 import { otimizarImagem } from './64-imagens.js';
 import { NOTAS_UI } from './estado-ui.js';
+import { buildListEditor, cleanItems, htmlToList, isList, listProgressLabel, listToHtml, refreshListBadge } from './69-lista-de-itens.js';
 
 /* ===================== RENDER: NOTES ===================== */
 NOTAS_UI.currentNoteComposerCommit = null;
 
-export function buildNoteComposer(existingNote, prefillTaskId, forcedNotebookId){
+export function buildNoteComposer(existingNote, prefillTaskId, forcedNotebookId, newKind){
   const composerSpaceKeyAtOpen = noteSpaceKey();
   const composer = document.createElement('div');
   composer.className = 'composer note-composer-inline';
@@ -60,8 +61,70 @@ export function buildNoteComposer(existingNote, prefillTaskId, forcedNotebookId)
     <div class="note-status" id="noteStatus"></div>
   `;
   const bodyInputEl = composer.querySelector('.note-body-input');
+
+  /* ---- formato Lista (itens marcáveis): ver 69-lista-de-itens.js ---- */
+  let kind = isEditing ? (isList(existingNote) ? 'list' : 'text') : (newKind === 'list' ? 'list' : 'text');
+  const listState = {
+    items: isList(existingNote) ? (existingNote.items || []).map(i => ({ ...i })) : [],
+    sections: isList(existingNote) ? (existingNote.sections || []).map(s => ({ ...s })) : [],
+    hideDone: !!(existingNote && existingNote.hideDone),
+  };
+  composer.dataset.kind = kind;
+  // texto original guardado ao converter para lista: se voltar a texto sem mexer nos itens, a formatação volta
+  let htmlBeforeList = (existingNote && existingNote.textBackup) ? existingNote.textBackup.html : null;
+  let sigAtConversion = (existingNote && existingNote.textBackup) ? existingNote.textBackup.sig : '';
+  const listSig = () => JSON.stringify([cleanItems(listState.items), listState.sections]);
+  let listLiveTimer = null, listEditor = null;
+  function onListChange(){
+    clearTimeout(listLiveTimer);
+    listLiveTimer = setTimeout(() => { commit(); const n = isEditing ? existingNote : createdNoteRef; if(n) refreshListBadge(n); updateNoteStatus(); }, 700);
+  }
+  const host = document.createElement('div');
+  host.className = 'ck-host';
+  bodyInputEl.insertAdjacentElement('afterend', host);
+  listEditor = buildListEditor(listState, onListChange);
+  host.appendChild(listEditor.element);
+  const tools = document.createElement('div');
+  tools.className = 'ck-bar-tools';
+  tools.innerHTML = `<div class="ck-seg" role="group" aria-label="Formato da nota"><button type="button" data-kind="text">${icon('file-text')}<span>Texto</span></button><button type="button" data-kind="list">${icon('list-bullets')}<span>Lista</span></button></div>
+    <div class="ck-tools"><button type="button" class="ck-chip" id="ckUncheckAll" title="Desmarcar todos os itens" aria-label="Desmarcar tudo">${icon('arrow-clockwise')}<span>Desmarcar tudo</span></button><button type="button" class="ck-chip" id="ckHideDone" aria-pressed="false"><span></span></button></div>`;
+  composer.querySelector('#noteToolbarRow').prepend(tools);
+  function syncListTools(){
+    composer.dataset.kind = kind;
+    tools.querySelectorAll('.ck-seg button').forEach(b => b.classList.toggle('on', b.dataset.kind === kind));
+    const hd = tools.querySelector('#ckHideDone');
+    hd.setAttribute('aria-pressed', String(listState.hideDone));
+    hd.setAttribute('aria-label', listState.hideDone ? 'Mostrar concluídos' : 'Ocultar concluídos');
+    hd.innerHTML = icon(listState.hideDone ? 'eye' : 'eye-slash') + '<span>' + (listState.hideDone ? 'Mostrar concluídos' : 'Ocultar concluídos') + '</span>';
+  }
+  function setKind(k){
+    if(k === kind) return;
+    if(k === 'list'){
+      htmlBeforeList = bodyInputEl.innerHTML;
+      const r = htmlToList(bodyInputEl.innerHTML);
+      listState.items = r.items; listState.sections = r.sections;
+      sigAtConversion = listSig();
+      kind = 'list'; listEditor.refresh();
+      if(!listState.items.length) listEditor.addFirstIfEmpty();
+    } else {
+      // voltou para texto sem mexer nos itens: devolve o texto original, com a formatação
+      bodyInputEl.innerHTML = (htmlBeforeList !== null && sigAtConversion === listSig()) ? htmlBeforeList : listToHtml(cleanItems(listState.items), listState.sections);
+      htmlBeforeList = null;
+      kind = 'text';
+    }
+    syncListTools(); updateNoteStatus(); commit();
+    const n = isEditing ? existingNote : createdNoteRef;
+    if(n && G.currentView === 'notes') renderNotes();
+  }
+  tools.querySelectorAll('.ck-seg button').forEach(b => { b.onclick = () => setKind(b.dataset.kind); });
+  tools.querySelector('#ckUncheckAll').onclick = () => { listState.items.forEach(i => { i.done = false; }); listEditor.refresh(); onListChange(); };
+  tools.querySelector('#ckHideDone').onclick = () => { listState.hideDone = !listState.hideDone; syncListTools(); listEditor.refresh(); onListChange(); };
+  syncListTools();
+  if(kind === 'list' && !isEditing) listEditor.addFirstIfEmpty();
+
   const noteStatusEl = composer.querySelector('#noteStatus');
   function updateNoteStatus(){
+    if(composer.dataset.kind === 'list'){ noteStatusEl.textContent = 'Salvo automaticamente · ' + listProgressLabel(cleanItems(listState.items)) + ' concluídos'; return; }
     const words = (bodyInputEl.innerText || '').trim().split(/\s+/).filter(Boolean).length;
     noteStatusEl.textContent = 'Salvo automaticamente · ' + words + (words === 1 ? ' palavra' : ' palavras');
   }
@@ -179,6 +242,8 @@ export function buildNoteComposer(existingNote, prefillTaskId, forcedNotebookId)
         pinnedAt: null,
         attachments: (existingNote.attachments || []).map(a => ({ ...a, id: uid('att') })),
         tagIds: (existingNote.tagIds || []).slice(),
+        items: existingNote.items ? existingNote.items.map(i => ({ ...i })) : undefined,
+        sections: existingNote.sections ? existingNote.sections.map(s => ({ ...s })) : undefined,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
@@ -221,11 +286,17 @@ export function buildNoteComposer(existingNote, prefillTaskId, forcedNotebookId)
   const bodyInput = composer.querySelector('.note-body-input');
 
   let createdNoteRef = null;
+  function applyKind(n, asList, cleaned){
+    if(asList){ if(htmlBeforeList !== null) n.textBackup = { html: htmlBeforeList, sig: sigAtConversion }; n.kind = 'list'; n.items = cleaned; n.sections = listState.sections.map(s => ({ id: s.id, name: s.name || '' })); n.hideDone = listState.hideDone; }
+    else { n.kind = 'text'; delete n.items; delete n.sections; delete n.hideDone; delete n.textBackup; }
+  }
   function commit(){
     if(deleted) return;
     const title = composer.querySelector('.note-title').value.trim();
-    const body = bodyInput.innerHTML;
-    if(!title && !bodyInput.textContent.trim() && attachments.length === 0) return;
+    const asList = kind === 'list';
+    const cleaned = asList ? cleanItems(listState.items) : null;
+    const body = asList ? listToHtml(cleaned, listState.sections) : bodyInput.innerHTML;
+    if(asList ? (!title && !cleaned.length) : (!title && !bodyInput.textContent.trim() && attachments.length === 0)) return;
     const categoryId = noteCategoryId;
     const targetNote = isEditing ? existingNote : createdNoteRef;
     if(targetNote){
@@ -235,6 +306,7 @@ export function buildNoteComposer(existingNote, prefillTaskId, forcedNotebookId)
       targetNote.notebookId = noteNotebookId;
       targetNote.attachments = attachments;
       targetNote.linkedTaskId = noteLinkedTaskId;
+      applyKind(targetNote, asList, cleaned);
       targetNote.updatedAt = Date.now();
     } else {
       const newNote = {
@@ -246,6 +318,7 @@ export function buildNoteComposer(existingNote, prefillTaskId, forcedNotebookId)
         linkedTaskId: noteLinkedTaskId,
         createdAt: Date.now(), updatedAt: Date.now()
       };
+      applyKind(newNote, asList, cleaned);
       G.state.notes.unshift(newNote);
       createdNoteRef = newNote;
       G.activeNoteId = newNote.id;
@@ -277,7 +350,7 @@ export function buildNoteComposer(existingNote, prefillTaskId, forcedNotebookId)
   return { element: composer, commit };
 }
 
-export function openNoteComposer(existingNote, prefillTaskId){
+export function openNoteComposer(existingNote, prefillTaskId, newKind){
   if(NOTAS_UI.currentNoteComposerCommit) NOTAS_UI.currentNoteComposerCommit();
   if(existingNote){
     G.activeNoteId = existingNote.id;
@@ -292,6 +365,7 @@ export function openNoteComposer(existingNote, prefillTaskId){
     G.activeNoteId = null;
     NOTAS_UI.creatingNewNote = true;
     NOTAS_UI.pendingNotePrefillTaskId = prefillTaskId || null;
+    NOTAS_UI.pendingNoteKind = newKind === 'list' ? 'list' : 'text';
     const prefillTask = prefillTaskId ? G.state.tasks.find(x => x.id === prefillTaskId) : null;
     const catId = prefillTask ? prefillTask.categoryId : (previousActiveNote ? previousActiveNote.categoryId : (G.activeCategoryFilter || G.state.categories[0].id));
     let nb = null;

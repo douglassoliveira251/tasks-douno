@@ -2,6 +2,7 @@ import { escapeHtml } from './10-helpers.js';
 import { icon } from './icones.js';
 import { sanitizarHtml } from './67-sanitizar.js';
 import { otimizarImagem } from './64-imagens.js';
+import { listToMarkdown } from './69-lista-de-itens.js';
 
 export function fmtUpdatedAt(ts){
   if(!ts) return '';
@@ -119,7 +120,7 @@ export function slugifyFilename(title){
 }
 
 export function exportNoteAsMarkdown(note){
-  const md = `# ${note.title || 'Sem título'}\n\n` + htmlToMarkdown(note.body);
+  const md = `# ${note.title || 'Sem título'}\n\n` + (note.kind === 'list' ? listToMarkdown(note) : htmlToMarkdown(note.body));
   downloadTextFile(slugifyFilename(note.title) + '.md', md, 'text/markdown');
 }
 

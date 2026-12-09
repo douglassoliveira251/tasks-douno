@@ -5044,3 +5044,83 @@ body.lib-dragging #libTree [data-folder], body.lib-dragging #libTree .lib-space{
   body[data-view="tasks"] #tasksView:has(.tasks-list-col) > .tasks-layout{height:100%;}
   body[data-view="tasks"] #tasksView:has(.tasks-list-col) .tasks-list-col{align-self:stretch; overflow-y:auto; overscroll-behavior:contain; padding-bottom:60px;}
 }
+
+/* ===== Nota em formato Lista (v3.70.0) ===== */
+body[data-view="notes"] .tn-new-split{display:grid; height:32px;}
+body[data-view="notes"] .tn-new-btn{border-radius:10px 0 0 10px;}
+.task-menu-item.tpl-item .nk-txt{display:flex; flex-direction:column; align-items:flex-start; gap:1px;}
+.task-menu-item.tpl-item[data-kind]{flex-direction:row; align-items:center; gap:10px;}
+.task-menu-item.tpl-item[data-kind] svg{width:18px; height:18px; color:var(--primary);}
+
+.nli-kind{display:flex; color:var(--primary); flex:none;}
+.nli-kind svg{width:15px; height:15px;}
+.ck-prog{flex:none; font-size:11px; font-weight:700; color:var(--primary-dark); background:var(--primary-light); border-radius:99px; padding:1px 8px;}
+.notes-list-item .nli-top .ck-prog{margin-left:auto;}
+
+/* alterna texto x lista dentro do editor */
+.note-composer-inline[data-kind="list"] .note-body-input,
+.note-composer-inline[data-kind="list"] .note-attach-row,
+.note-composer-inline[data-kind="list"] .rt-toolbar-slot,
+.note-composer-inline[data-kind="list"] .rt-toolbar,
+.note-composer-inline[data-kind="list"] .note-toolbar-sep,
+.note-composer-inline[data-kind="list"] .note-meta-row{display:none !important;}
+.note-composer-inline[data-kind="text"] .ck-host,
+.note-composer-inline[data-kind="text"] .ck-tools{display:none;}
+.ck-bar-tools{display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:none;}
+.note-composer-inline[data-kind="list"] .ck-bar-tools{flex:1; min-width:0;}
+.note-composer-inline[data-kind="list"] .ck-tools{display:flex; align-items:center; gap:8px; margin-left:auto; flex-wrap:wrap;}
+.ck-seg{display:inline-flex; border:1px solid var(--border); border-radius:10px; overflow:hidden; height:32px; background:var(--surface); flex:none;}
+.ck-seg button{display:flex; align-items:center; gap:6px; padding:0 12px; border:0; background:transparent; font-size:13px; font-weight:600; color:var(--ink-soft);}
+.ck-seg button svg{width:15px; height:15px;}
+.ck-seg button.on{background:var(--primary-light); color:var(--primary-dark);}
+.ck-seg button:focus-visible{outline:2px solid var(--primary); outline-offset:-2px;}
+.ck-chip{display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); font-size:13px; font-weight:600; color:var(--ink-soft); box-shadow:var(--shadow-sm); white-space:nowrap;}
+.ck-chip svg{width:15px; height:15px;}
+.ck-chip:hover{background:var(--surface-2); color:var(--ink);}
+
+.ck-wrap{display:flex; flex-direction:column; gap:2px; padding:2px 0 8px; min-height:240px;}
+.ck-progress{display:flex; align-items:center; gap:12px; margin:0 0 6px;}
+.ck-bar{height:6px; border-radius:99px; background:var(--surface-2); overflow:hidden; flex:1;}
+.ck-bar b{display:block; height:100%; background:var(--primary); border-radius:99px; transition:width .2s;}
+.ck-count{font-size:13px; font-weight:700; color:var(--primary-dark); white-space:nowrap;}
+.ck-group{display:flex; flex-direction:column;}
+.ck-sec{display:flex; align-items:center; gap:8px; margin:16px 0 2px;}
+.ck-sec-name{flex:0 1 auto; min-width:60px; width:auto; border:0; border-bottom:1px solid transparent; background:transparent; font:inherit; font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); padding:2px 0;}
+.ck-sec-name:hover{border-bottom-color:var(--border);}
+.ck-sec-name:focus{outline:none; border-bottom-color:var(--primary); color:var(--ink);}
+.ck-sec i{font-style:normal; font-size:11px; font-weight:600; background:var(--surface-2); color:var(--ink-soft); border-radius:99px; padding:1px 8px;}
+.ck-sec .ck-del{margin-left:auto;}
+.ck-row{display:flex; align-items:center; gap:10px; min-height:42px; padding:0 4px; border-bottom:1px solid var(--border); background:var(--surface);}
+.ck-row.dragging{opacity:.55; box-shadow:var(--shadow-md);}
+.ck-row .drag-grip{opacity:.45;}
+.ck-row:hover .drag-grip{opacity:.9;}
+.ck-box{width:22px; height:22px; border:1.8px solid #8A93A3; border-radius:7px; background:var(--surface); display:flex; align-items:center; justify-content:center; padding:0; flex:none; color:#fff;}
+.ck-box svg{width:14px; height:14px;}
+.ck-box:hover{border-color:var(--primary);}
+.ck-box:focus-visible{outline:2px solid var(--primary); outline-offset:2px;}
+.ck-row.done .ck-box{background:var(--primary); border-color:var(--primary);}
+.ck-tx{flex:1; min-width:0; border:0; background:transparent; font:inherit; font-size:15px; color:var(--ink); padding:9px 0; outline:none;}
+.ck-row.done .ck-tx{color:var(--ink-faint); text-decoration:line-through;}
+.ck-qt{width:64px; flex:none; border:0; background:transparent; font:inherit; font-size:12px; font-weight:600; color:var(--ink-soft); text-align:right; border-radius:99px; padding:3px 9px; outline:none; opacity:0;}
+.ck-qt:not(:placeholder-shown){opacity:1; background:var(--surface-2); text-align:center;}
+.ck-row:hover .ck-qt, .ck-qt:focus{opacity:1; background:var(--surface-2);}
+.ck-qt::placeholder{color:var(--ink-faint);}
+.ck-del{width:28px; height:28px; border:0; background:transparent; color:var(--ink-faint); border-radius:6px; display:flex; align-items:center; justify-content:center; padding:0; flex:none; opacity:0;}
+.ck-del svg{width:14px; height:14px;}
+.ck-row:hover .ck-del, .ck-sec:hover .ck-del, .ck-del:focus-visible{opacity:1;}
+.ck-del:hover{background:var(--danger-light); color:var(--danger);}
+.ck-add-btn, .ck-sec-btn{display:flex; align-items:center; gap:10px; height:40px; padding:0 4px; border:0; background:transparent; font:inherit; font-size:14.5px; color:var(--ink-faint);}
+.ck-add-btn svg, .ck-sec-btn svg{width:16px; height:16px; color:var(--primary); margin:0 3px;}
+.ck-add-btn:hover, .ck-sec-btn:hover{color:var(--ink);}
+.ck-sec-btn{font-size:13px; font-weight:600; color:var(--primary);}
+.ck-foot{margin-top:6px;}
+@media (hover:none){ .ck-del, .ck-qt{opacity:1;} .ck-qt:placeholder-shown{background:transparent; color:transparent;} }
+@media (max-width:768px){
+  .ck-row{min-height:50px;}
+  .ck-tx{font-size:16px;}
+  .ck-box{width:24px; height:24px;}
+  .ck-add-btn{height:48px;}
+  .notes-layout.m-editing .note-composer-inline[data-kind="text"] .ck-seg{display:none;}
+  .notes-layout.m-editing .note-composer-inline[data-kind="list"] .note-toolbar-row .ck-tools .ck-chip span{display:none;}
+  .notes-layout.m-editing .note-composer-inline[data-kind="list"] .note-toolbar-row .ck-tools .ck-chip{padding:0 10px;}
+}

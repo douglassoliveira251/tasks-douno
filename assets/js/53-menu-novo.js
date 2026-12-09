@@ -4,6 +4,7 @@ import { openNewTaskPanel } from './16-painel-lateral-de-tarefa.js';
 import { openNoteComposer } from './24-render-notes.js';
 import { openEventComposer } from './28-calendario-eventos.js';
 import { openProjectEditor, openStageEditor, projectById } from './31-projetos.js';
+import { closeAllTaskMenus, ensureTaskMenuPortal } from './13-portais-de-tarefa.js';
 import { openTemplatePickMenu } from './35-templates-de-tarefa.js';
 import { render } from './48-render-principal.js';
 import { icon } from './icones.js';
@@ -34,13 +35,16 @@ export function newMenuItems(){
     { key: 'note', label: 'Nota', hint: 'Anotação rápida', ic: 'note-pencil', k: 'N', run: () => {
       G.currentView = 'notes'; openNoteComposer();
     } },
+    { key: 'list', label: 'Lista', hint: 'Itens para marcar', ic: 'list-bullets', k: 'L', run: () => {
+      G.currentView = 'notes'; openNoteComposer(undefined, undefined, 'list');
+    } },
     { key: 'project', label: 'Projeto', hint: 'Com etapas e prazos', ic: 'kanban', k: 'P', run: () => {
       G.currentView = 'projects'; G.activeProjectId = null; render(); openProjectEditor(null);
     } },
   ];
   const openProject = G.currentView === 'projects' && G.activeProjectId ? projectById(G.activeProjectId) : null;
   if(openProject){
-    items.splice(3, 0, { key: 'stage', label: 'Etapa do projeto', hint: openProject.name || 'Projeto aberto', ic: 'list', k: 'S', run: () => openStageEditor(openProject, null) });
+    items.splice(items.findIndex(x => x.key === 'project'), 0, { key: 'stage', label: 'Etapa do projeto', hint: openProject.name || 'Projeto aberto', ic: 'list', k: 'S', run: () => openStageEditor(openProject, null) });
   }
   return items;
 }
@@ -104,10 +108,36 @@ export function syncNewButton(){
   b.title = m.title;
   b.setAttribute('aria-label', m.title);
   b.classList.toggle('has-menu', !!m.menu);
+  const sp = document.getElementById('newBtnSplit');
+  if(sp){
+    const notas = G.currentView === 'notes';
+    sp.title = notas ? 'Escolher entre nota e lista' : 'Criar a partir de um template';
+    sp.setAttribute('aria-label', notas ? 'Escolher o formato da nova nota: nota ou lista' : 'Escolher template para a nova tarefa');
+  }
   if(m.menu) b.setAttribute('aria-haspopup', 'menu'); else { b.removeAttribute('aria-haspopup'); b.removeAttribute('aria-expanded'); closeNewMenu(); }
 }
 document.addEventListener('douno:rendered', syncNewButton);
-document.getElementById('newBtnSplit').onclick = (e) => { e.stopPropagation(); openTemplatePickMenu(document.getElementById('newMenuWrap')); };
+/* Nas Notas, a setinha ao lado do botão escolhe o formato da nova nota: texto ou lista */
+function openNoteKindMenu(anchorBtn){
+  const portal = ensureTaskMenuPortal();
+  portal.style.minWidth = '260px';
+  portal.innerHTML = '<div class="tpl-menu-head">Criar</div>'
+    + `<button type="button" class="task-menu-item tpl-item" data-kind="text">${icon('file-text')}<span class="nk-txt"><b>Nota</b><small>Texto livre, com formatação</small></span></button>`
+    + `<button type="button" class="task-menu-item tpl-item" data-kind="list">${icon('list-bullets')}<span class="nk-txt"><b>Lista</b><small>Itens para marcar, com seções e progresso</small></span></button>`;
+  const rect = anchorBtn.getBoundingClientRect();
+  portal.style.top = Math.round(rect.bottom + 6) + 'px';
+  portal.style.left = Math.round(Math.max(8, Math.min(rect.right - 260, window.innerWidth - 276))) + 'px';
+  portal.style.right = 'auto';
+  portal.classList.add('show');
+  portal.querySelectorAll('[data-kind]').forEach(b => {
+    b.onclick = (e) => { e.stopPropagation(); closeAllTaskMenus(); G.currentView = 'notes'; openNoteComposer(undefined, undefined, b.dataset.kind); };
+  });
+}
+document.getElementById('newBtnSplit').onclick = (e) => {
+  e.stopPropagation();
+  const wrap = document.getElementById('newMenuWrap');
+  if(G.currentView === 'notes') openNoteKindMenu(wrap); else openTemplatePickMenu(wrap);
+};
 document.addEventListener('douno:novo-menu', () => toggleNewMenu(true));
 btn().onclick = (e) => {
   e.stopPropagation();
