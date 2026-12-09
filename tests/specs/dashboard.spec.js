@@ -78,7 +78,7 @@ test('menu no topo: abas das telas, busca em ícone e botão + com o menu Novo',
   const search = await page.locator('#searchWrap').boundingBox();
   expect(search.width).toBeLessThan(60); // só o ícone até focar
   await page.locator('#newBtn').click();
-  await expect(page.locator('.new-menu-item')).toHaveCount(5); // tarefa, evento, nota, projeto e modelo
+  await expect(page.locator('.new-menu-item')).toHaveCount(6); // tarefa, evento, nota, lista, projeto e modelo
   await page.keyboard.press('Escape');
   await expect(page.locator('#newMenu')).toBeHidden();
 });
