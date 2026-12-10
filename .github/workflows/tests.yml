@@ -13,11 +13,11 @@ jobs:
       run:
         working-directory: tests
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.x'
       # alguns testes (ex.: resumo-por-espaco) carregam o esbuild da raiz do projeto: instala a raiz antes de qualquer teste
