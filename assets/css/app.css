@@ -4862,9 +4862,12 @@ body.lib-dragging #libTree [data-folder], body.lib-dragging #libTree .lib-space{
 
 /* v3.57.2: botão Foco aéreo acima da barra (fora do Foco). No Foco a barra de baixo é a mesma das outras telas; Sair do foco fica no topo, avermelhado. */
 @media (max-width:768px){
-  body:not(.foco-on) #focoBtn{position:fixed; right:14px; bottom:calc(72px + env(safe-area-inset-bottom, 0px)); z-index:46; height:44px; padding:0 16px 0 13px; font-size:14px; border:0; border-radius:99px; background:var(--primary); color:#fff; box-shadow:0 8px 20px rgba(15,23,42,.28);}
-  body:not(.foco-on) #focoBtn svg{width:18px; height:18px;}
-  body:not(.foco-on) #focoBtn span{color:#fff;}
+  body:not(.foco-on) #focoBtn{position:fixed; right:14px; bottom:calc(76px + env(safe-area-inset-bottom, 0px)); z-index:46; width:46px; height:46px; padding:0; margin:0; justify-content:center; border-radius:50%; border:1.5px solid var(--border); background:var(--surface); color:var(--primary); box-shadow:0 8px 20px rgba(15,23,42,.28); opacity:.92;}
+  body:not(.foco-on) #focoBtn svg{width:22px; height:22px;}
+  body:not(.foco-on) #focoBtn span{display:none;}
+  body:not(.foco-on) #focoBtn.foco-away{display:none;}
+  body.foco-on #focoBtn{display:none !important;}
+  [data-theme="dark"] body:not(.foco-on) #focoBtn{background:rgba(30,36,50,.94); border-color:#3b4a6b; color:var(--primary-dark,#86A5DE);}
 }
 
 /* v3.58.1: a lista da pesquisa tem largura fixa; título longo não estica mais a caixa */
@@ -5130,3 +5133,32 @@ body.lib-dragging #libTree [data-folder], body.lib-dragging #libTree .lib-space{
 [data-theme="dark"] .ck-sec-btn svg,
 [data-theme="dark"] .task-menu-item.tpl-item[data-kind] svg{color:var(--primary-dark);}
 [data-theme="dark"] .ck-seg button.on{color:var(--primary-dark);}
+
+
+/* v3.71.0 — Foco: abas Hoje | Favoritos, seletor Foco | Modo completo no rodapé (sem a barra de menus) */
+@media (max-width:768px){
+  body.foco-on .nav{display:none !important;}
+  body.foco-on #focoView{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px));}
+  .fc-tabs{display:flex; gap:4px; padding:4px; margin:4px 0 14px; background:var(--surface-2); border:1px solid var(--border); border-radius:14px;}
+  .fc-tabs button{flex:1; height:38px; border:0; border-radius:10px; background:transparent; color:var(--ink-soft); font:inherit; font-weight:800; font-size:13.5px; display:flex; align-items:center; justify-content:center; gap:7px; cursor:pointer;}
+  .fc-tabs button.on{background:var(--surface); color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.25);}
+  .fc-tabs button span{font-size:11px; background:var(--border); color:var(--ink-soft); border-radius:99px; padding:1px 7px;}
+  .fc-tstar{display:inline-flex; width:15px; height:15px; color:#F5B342;} .fc-tstar svg{width:100%; height:100%;}
+  .fc-fgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .fc-fcard{display:flex; flex-direction:column; gap:6px; align-items:flex-start; text-align:left; min-height:96px; padding:12px; border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--ink); font:inherit; cursor:pointer; min-width:0;}
+  .fc-fcard.wide{grid-column:1 / -1;}
+  .fc-fcard b{font-size:14px; line-height:1.25; overflow-wrap:anywhere;}
+  .fc-ftop{display:flex; align-items:center; gap:6px; width:100%; font-size:10.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--primary);}
+  [data-theme="dark"] .fc-ftop{color:var(--primary-dark,#86A5DE);}
+  .fc-ftop svg{width:16px; height:16px; flex:none;}
+  .fc-ftop i{margin-left:auto; display:inline-flex; color:#F5B342;} .fc-ftop i svg{width:15px; height:15px;}
+  .fc-fprev{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.35;}
+  .fc-fprog{display:block; width:100%; height:4px; border-radius:9px; background:var(--border); overflow:hidden;} .fc-fprog i{display:block; height:100%; background:var(--primary);}
+  [data-theme="dark"] .fc-fprog i{background:var(--primary-dark,#86A5DE);}
+  .fc-star-big{color:#F5B342; background:var(--surface-2);} .fc-star-big svg{width:40px; height:40px;}
+  .fc-switch{position:fixed; left:0; right:0; bottom:0; z-index:48; padding:12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background:linear-gradient(to top, var(--bg) 72%, transparent); pointer-events:none;}
+  .fc-switch-in{pointer-events:auto; display:flex; gap:4px; padding:4px; border-radius:16px; background:var(--surface); border:1px solid var(--border); box-shadow:0 10px 28px rgba(0,0,0,.25);}
+  .fc-switch-in button{flex:1; height:46px; border-radius:12px; border:0; background:transparent; color:var(--ink-soft); font:inherit; font-weight:800; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer;}
+  .fc-switch-in button.on{background:var(--primary); color:#fff;}
+  .fc-switch-in svg{width:18px; height:18px;}
+}

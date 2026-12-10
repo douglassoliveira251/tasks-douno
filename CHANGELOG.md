@@ -1,3 +1,6 @@
+## [3.71.0] - 2026-12-10
+- Foco (celular): abas **Hoje | Favoritos**. Favoritos mostra em cartões as tarefas, notas e listas com estrela (lista com barra de progresso, nota com prévia). Sem a barra de menus no Foco: embaixo, o seletor **Foco | Modo completo**. No Modo completo some o botão "Sair do foco" do topo e o Foco passa a ser uma bolinha flutuante acima da barra (some com tarefa/nota aberta). Abrir tarefa ou nota pelo Foco e fechar (botão "‹ Foco") volta ao Foco, na mesma aba.
+
 ## [3.70.3] - 2026-12-10
 - Notas/Lista: arrastar um item entre seções (um só conjunto de linhas; o arrastar compartilhado nota também a mudança de grupo). Busca do topo mostra "Lista · n de m concluídos" nas notas-lista.
 - Testes: tarefas "feitas/criadas hoje" do Resumo não dependem mais da hora do dia; teste do botão "+" acompanha o rótulo "Nova" das Notas; pipeline instala as dependências da raiz (esbuild).

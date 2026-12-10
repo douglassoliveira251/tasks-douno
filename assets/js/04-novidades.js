@@ -4,6 +4,7 @@
    APP_VERSION): é ela que decide se o painel abre sozinho e se a bolinha
    aparece no menu. */
 export const WHATS_NEW = [
+  { version:'3.71.0', date:'10/12/2026', title:'Modo Foco: favoritos e troca de modo', text:'No celular, o Foco ganhou as abas Hoje e Favoritos: as tarefas, notas e listas com estrela ficam a um toque. A barra de menus saiu do Foco; embaixo fica o seletor Foco | Modo completo. No Modo completo, uma bolinha discreta volta ao Foco. Abrir uma tarefa ou nota pelo Foco e fechar leva de volta a ele, na mesma aba.' },
   { version:'3.70.3', date:'10/12/2026', title:'Listas: mover item entre seções e busca', text:'Na lista, dá para arrastar um item de uma seção para outra. Na busca do topo, a lista aparece com o andamento (ex.: Lista · 1 de 4 concluídos).' },
   { version:'3.70.2', date:'10/12/2026', title:'Ícone de nota na lista', text:'Cada nota da lista agora mostra o ícone de nota (ou de lista), e no modo escuro esses ícones ficam em azul mais claro, para aparecerem melhor.' },
   { version:'3.70.1', date:'09/12/2026', title:'Botão Nova nas Notas', text:'Nas Notas, o botão agora é um só, "Nova ▾": ao clicar aparecem as opções Nova nota e Nova lista (antes a seta ficava separada ao lado de "Nova nota").' },

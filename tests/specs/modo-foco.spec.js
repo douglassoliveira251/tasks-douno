@@ -29,8 +29,8 @@ test('Foco: botão só no celular; ligar mostra a tarefa atrasada primeiro e man
   await prepara(page);
   await expect(page.locator('#focoBtn')).toBeVisible();
   await ligar(page);
-  await expect(page.locator('.nav')).toBeVisible(); // a mesma barra das outras telas
-  await expect(page.locator('.nav-item:visible')).toHaveCount(5); // sem item Foco
+  await expect(page.locator('.nav')).toBeHidden(); // sem a barra de menus: só o seletor no rodapé
+  await expect(page.locator('.fc-switch')).toBeVisible();
   await expect(page.locator('.fc-main .fc-title')).toHaveText('Revisar proposta do cliente');
   await expect(page.locator('.fc-main .fc-tag.late')).toContainText('Atrasada · Alta');
   await expect(page.locator('.fc-sec')).toContainText('Depois · 2');
@@ -38,8 +38,8 @@ test('Foco: botão só no celular; ligar mostra a tarefa atrasada primeiro e man
   await expect(page.locator('.fc-foot')).toContainText('0 de 2 feitas hoje');
   await page.screenshot({ path: 'test-results/foco-tarefa.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  // desligar volta ao app
-  await page.click('#focoBtn');
+  // Modo completo volta ao app, com a barra de menus
+  await page.click('#fcFull');
   await expect(page.locator('body')).not.toHaveClass(/foco-on/);
   await expect(page.locator('.nav')).toBeVisible();
   // computador: sem botão
@@ -155,11 +155,11 @@ test('Foco: no celular o app abre direto no Foco; no computador abre normal', as
   await page.setViewportSize({ width: 390, height: 800 });
   await gotoApp(page, { view: 'tasks', foco: true });
   await expect(page.locator('body')).toHaveClass(/foco-on/);
-  await expect(page.locator('.nav')).toBeVisible();
+  await expect(page.locator('.nav')).toBeHidden();
   await expect(page.locator('#focoBtn')).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: 'test-results/foco-abre-m.png' });
-  // desligar leva ao app; recarregar abre no Foco de novo
-  await page.click('#focoBtn');
+  // Modo completo leva ao app; recarregar abre no Foco de novo
+  await page.click('#fcFull');
   await expect(page.locator('body')).not.toHaveClass(/foco-on/);
   await page.reload();
   await page.waitForFunction(() => typeof render === 'function');
@@ -198,32 +198,88 @@ test('Foco: tarefa para retomar hoje (ou retomada vencida) entra na fila; retoma
   await expect(page.locator('.fc-main .fc-tags').first()).toContainText('Retomar hoje');
 });
 
-test('Foco (celular): progresso do dia acima da primeira tarefa; topo sem avatar e com Sair do foco à direita', async ({ page }) => {
+test('Foco (celular): progresso do dia acima da primeira tarefa; topo sem avatar e sem botão de sair; seletor no rodapé', async ({ page }) => {
   await prepara(page);
   await ligar(page);
   const foot = await page.locator('.fc-foot-top').boundingBox();
   const card = await page.locator('.fc-main').boundingBox();
   expect(foot.y).toBeLessThan(card.y);
-  await expect(page.locator('#focoBtn')).toHaveText('Sair do foco');
+  await expect(page.locator('#focoBtn')).toBeHidden();
   await expect(page.locator('#topbarAvatarWrap')).toBeHidden();
-  const x = async (sel) => (await page.locator(sel).boundingBox()).x;
-  expect(await x('#focoBtn')).toBeGreaterThan(await x('#topbarNotifWrap'));
   await expect(page.locator('#searchWrap')).toBeVisible();
   await expect(page.locator('#topbarNotifWrap')).toBeVisible();
-  const r = await page.locator('#focoBtn').boundingBox();
-  expect(r.x + r.width).toBeLessThanOrEqual(390 - 8); // o Sair do foco não encosta na borda
+  const sw = await page.locator('.fc-switch-in').boundingBox();
+  expect(sw.y + sw.height).toBeGreaterThan(800 - 30); // colado embaixo
+  await expect(page.locator('.fc-switch-in .on')).toHaveText('Foco');
   await page.screenshot({ path: 'test-results/foco-topo-m.png' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
-test('Foco (celular): botão Foco flutua acima da barra; no Foco a barra é a das outras telas e tocar numa aba sai do Foco', async ({ page }) => {
+test('Foco (celular): bolinha flutua acima da barra, volta ao Foco e some com um item aberto', async ({ page }) => {
   await prepara(page);
   const b = await page.locator('#focoBtn').boundingBox();
   expect(b.y + b.height).toBeLessThan(844 - 60); // acima da barra
+  expect(b.width).toBeLessThan(60); // só o ícone
   await page.click('#focoBtn');
   await expect(page.locator('body')).toHaveClass(/foco-on/);
-  await expect(page.locator('.nav')).toBeVisible();
-  await page.locator('.nav-item[data-view="notes"]').click();
+  await expect(page.locator('.nav')).toBeHidden();
+  await page.click('#fcFull');
   await expect(page.locator('body')).not.toHaveClass(/foco-on/);
-  expect(await page.evaluate(() => currentView)).toBe('notes');
+  await expect(page.locator('.nav')).toBeVisible();
+  // item aberto: a bolinha some
+  await page.evaluate(() => { currentView = 'tasks'; activeTaskId = state.tasks[0].id; render(); });
+  await expect(page.locator('#focoBtn')).toBeHidden();
+});
+
+const comFavoritos = async (page) => {
+  await prepara(page, () => {
+    const c = state.categories[0].id;
+    state.tasks.find(t => t.id === 't4').pinned = true; state.tasks.find(t => t.id === 't4').pinnedAt = 5000;
+    state.tasks.find(t => t.id === 't5').pinned = true; state.tasks.find(t => t.id === 't5').pinnedAt = 4000;
+    state.notebooks = [{ id: 'nb1', name: 'Trabalho', categoryId: c, createdAt: 1 }];
+    const n = (id, title, body, ex) => Object.assign({ id, title, body, notebookId: 'nb1', categoryId: c, createdAt: 1, updatedAt: 1, archived: false, pinned: true, pinnedAt: 3000, tagIds: [], attachments: [], kind: 'text' }, ex);
+    state.notes = [n('n1', 'Checklist de mudanças', '<div>Janela, rollback e responsáveis.</div>'), n('n2', 'Compras do mês', '', { kind: 'list', pinnedAt: 2000, items: [{ id: 'i1', text: 'Banana', qty: '', done: true, sectionId: null }, { id: 'i2', text: 'Tomate', qty: '', done: false, sectionId: null }], sections: [] }), n('n3', 'Nota sem estrela', '<div>x</div>', { pinned: false })];
+  });
+  await ligar(page);
+};
+
+test('Foco: aba Favoritos mostra tarefas, notas e listas favoritas, com a contagem na aba', async ({ page }) => {
+  await comFavoritos(page);
+  await expect(page.locator('.fc-tabs [data-tab="fav"] span')).toHaveText('4');
+  await page.click('.fc-tabs [data-tab="fav"]');
+  await expect(page.locator('.fc-fcard')).toHaveCount(4);
+  await expect(page.locator('.fc-fcard').first()).toContainText('Sem data nenhuma'); // a mais recente primeiro
+  await expect(page.locator('#focoView')).toContainText('Checklist de mudanças');
+  await expect(page.locator('#focoView')).toContainText('Janela, rollback');
+  await expect(page.locator('#focoView')).toContainText('1 de 2 concluídos');
+  await expect(page.locator('#focoView')).not.toContainText('Nota sem estrela');
+  await expect(page.locator('.nav')).toBeHidden();
+  await page.screenshot({ path: 'test-results/foco-favoritos.png' });
+  await page.click('.fc-tabs [data-tab="hoje"]');
+  await expect(page.locator('.fc-main .fc-title')).toHaveText('Revisar proposta do cliente');
+});
+
+test('Foco: sem favoritos a aba explica como favoritar', async ({ page }) => {
+  await prepara(page);
+  await ligar(page);
+  await page.click('.fc-tabs [data-tab="fav"]');
+  await expect(page.locator('.fc-big')).toHaveText('Nenhum favorito ainda');
+});
+
+test('Foco: abrir tarefa ou nota favorita e fechar volta ao Foco, na mesma aba', async ({ page }) => {
+  await comFavoritos(page);
+  await page.click('.fc-tabs [data-tab="fav"]');
+  await page.locator('.fc-fcard[data-open="t4"]').click();
+  await expect(page.locator('body')).not.toHaveClass(/foco-on/);
+  expect(await page.evaluate(() => activeTaskId)).toBe('t4');
+  await page.evaluate(() => closeTaskPanel(true));
+  await expect(page.locator('body')).toHaveClass(/foco-on/);
+  await expect(page.locator('.fc-tabs [data-tab="fav"]')).toHaveClass(/on/);
+  // nota
+  await page.locator('.fc-fcard[data-open-note="n1"]').click();
+  await expect(page.locator('body')).not.toHaveClass(/foco-on/);
+  expect(await page.evaluate(() => activeNoteId)).toBe('n1');
+  await page.evaluate(() => { activeNoteId = null; render(); });
+  await expect(page.locator('body')).toHaveClass(/foco-on/);
+  await expect(page.locator('.fc-tabs [data-tab="fav"]')).toHaveClass(/on/);
 });

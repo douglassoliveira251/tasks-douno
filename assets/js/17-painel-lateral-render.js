@@ -47,7 +47,7 @@ export function taskPanelHtml(task){
   const topBarClass = 'prio-' + (['baixa','media','alta','critica'].includes(task.priority) ? task.priority : 'media');
 
   return `
-    <div class="tp-mobile-back"><button type="button" id="tpMobileBack">${icon('caret-left')}<span>Tarefas</span></button></div>
+    <div class="tp-mobile-back"><button type="button" id="tpMobileBack">${icon('caret-left')}<span>${G.focoMode ? 'Foco' : 'Tarefas'}</span></button></div>
     <div class="tp-sticky-head">
     <div class="tp-top-flag ${topBarClass}"></div>
 

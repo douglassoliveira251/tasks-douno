@@ -9,6 +9,7 @@ import { stripHtml } from './23-texto-rico-utilitarios.js';
 import { buildNoteComposer } from './24-render-notes.js';
 import { icon } from './icones.js';
 import { NOTAS_UI } from './estado-ui.js';
+import { renderFoco } from './60-modo-foco.js';
 import { isList, listPreview, listProgressLabel } from './69-lista-de-itens.js';
 
 
@@ -197,12 +198,13 @@ export function renderNotes(){
     else {
       const back = document.createElement('div');
       back.className = 'notes-mback';
-      back.innerHTML = `<button type="button" id="notesMobileBack">${icon('caret-left')}<span>Notas</span></button>`;
+      back.innerHTML = `<button type="button" id="notesMobileBack">${icon('caret-left')}<span>${G.focoMode ? 'Foco' : 'Notas'}</span></button>`; // aberta pelo Foco, volta para ele
       back.querySelector('button').onclick = () => {
         if(NOTAS_UI.currentNoteComposerCommit) NOTAS_UI.currentNoteComposerCommit();
         G.activeNoteId = null;
         NOTAS_UI.creatingNewNote = false;
         renderNotes();
+        renderFoco(); // no celular com o Foco ligado, fechar a nota volta para ele
       };
       detailCol.prepend(back);
     }

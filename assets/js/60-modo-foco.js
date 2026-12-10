@@ -7,6 +7,8 @@ import { projectById } from './31-projetos.js';
 import { showToast } from './42-nuvem-persistencia.js';
 import { isMobileViewport } from './01-estado.js';
 import { render } from './48-render-principal.js';
+import { NOTAS_UI } from './estado-ui.js';
+import { isList, listProgress } from './69-lista-de-itens.js';
 
 /* ===================== MODO FOCO (só no celular) =====================
    Um botão no topo liga/desliga. Ligado, o app mostra só o dia de hoje: a tarefa de agora em destaque (ou a reunião que
@@ -20,9 +22,11 @@ const PRIO_W = { critica: 0, alta: 1, media: 2, baixa: 3 };
 const MEETING_AHEAD_MIN = 30; // a reunião toma o lugar do cartão faltando tanto tempo
 
 G.focoMode = !window.__semFoco; // abre sempre no Foco (os testes automáticos desligam com window.__semFoco)
-const FOCO = { skipped: [], ack: new Set(), sheet: false };
+const FOCO = { skipped: [], ack: new Set(), sheet: false, tab: 'hoje' }; // tab: 'hoje' | 'fav'
 
-export const focoActive = () => !!(isMobileViewport() && G.focoMode && !G.activeTaskId && !G.creatingNewTask);
+/* enquanto uma tarefa ou nota está aberta (aberta pelo Foco ou não) o Foco sai da frente; ao fechar, volta sozinho */
+const detailOpen = () => !!(G.activeTaskId || G.creatingNewTask || G.activeNoteId || NOTAS_UI.creatingNewNote);
+export const focoActive = () => !!(isMobileViewport() && G.focoMode && !detailOpen());
 export function setFoco(on){
   G.focoMode = !!on;
   try{ localStorage.setItem(KEY, on ? '1' : '0'); }catch(e){}
@@ -110,7 +114,56 @@ function whenText(t, today){
   return [when, proj ? proj.name : ''].filter(Boolean).join(' · ');
 }
 
-function html(today){
+/* ---- Favoritos: tarefas e notas com a estrela, a um toque ---- */
+const favTasks = () => G.state.tasks.filter(t => t.pinned && !t.done && inSpace(t)).sort((a, b) => (b.pinnedAt || 0) - (a.pinnedAt || 0));
+const favNotes = () => G.state.notes.filter(n => n.pinned && !n.archived && inSpace(n)).sort((a, b) => (b.pinnedAt || 0) - (a.pinnedAt || 0));
+const textOf = (h) => { const d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+const FIC = {
+  task: '<svg viewBox="0 0 256 256" fill="currentColor"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg>',
+  note: '<svg viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z"/></svg>',
+  list: '<svg viewBox="0 0 256 256" fill="currentColor"><path d="M80,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H88A8,8,0,0,1,80,64Zm136,56H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm0,64H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16ZM44,52A12,12,0,1,0,56,64,12,12,0,0,0,44,52Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,116Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,180Z"/></svg>',
+  star: '<svg viewBox="0 0 256 256" fill="currentColor"><path d="M234.5,114.38l-45.1,39.36,13.51,58.6a16,16,0,0,1-23.84,17.34l-51.11-31-51,31a16,16,0,0,1-23.84-17.34L66.61,153.8,21.5,114.38a16,16,0,0,1,9.11-28.06l59.46-5.15,23.21-55.36a15.95,15.95,0,0,1,29.44,0h0L166,81.17l59.44,5.15a16,16,0,0,1,9.11,28.06Z"/></svg>',
+  target: '<svg viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm0-144a56,56,0,1,0,56,56A56.06,56.06,0,0,0,128,72Zm0,96a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg>',
+  grid: '<svg viewBox="0 0 256 256" fill="currentColor"><path d="M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48ZM104,136H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48Z"/></svg>'
+};
+
+function favTaskSub(t, today){
+  const bits = [];
+  if(t.priority === 'alta' || t.priority === 'critica') bits.push(PRIO_LABEL[t.priority]);
+  if(t.dueDate){
+    if(t.dueDate < today) bits.push('venceu ' + fmtDate(t.dueDate));
+    else if(t.dueDate === today) bits.push('vence hoje' + (t.dueTime ? ' · ' + t.dueTime : ''));
+    else bits.push('vence ' + fmtDate(t.dueDate));
+  } else bits.push('sem data');
+  return bits.join(' · ');
+}
+
+function favHtml(today){
+  const tasks = favTasks(), notes = favNotes();
+  if(!tasks.length && !notes.length){
+    return `<div class="fc-cen"><div class="fc-sun fc-star-big">${FIC.star}</div><div class="fc-big">Nenhum favorito ainda</div><div class="fc-mm">Marque a estrela numa tarefa ou nota e ela aparece aqui, a um toque.</div></div>`;
+  }
+  const cards = [
+    ...tasks.map(t => ({ at: t.pinnedAt || 0, html: `<button type="button" class="fc-fcard" data-open="${t.id}"><span class="fc-ftop">${FIC.task}Tarefa<i>${FIC.star}</i></span><b>${escapeHtml(t.title || 'Sem título')}</b><span class="fc-mm">${escapeHtml(favTaskSub(t, today))}</span></button>` })),
+    ...notes.map(n => {
+      const nb = (G.state.notebooks || []).find(x => x.id === n.notebookId);
+      const list = isList(n);
+      let body;
+      if(list){ const pr = listProgress(n.items); body = `<span class="fc-fprog"><i style="width:${pr.pct}%"></i></span><span class="fc-mm">${pr.done} de ${pr.total} concluídos</span>`; }
+      else { const tx = textOf(n.body); body = tx ? `<span class="fc-mm fc-fprev">${escapeHtml(tx.slice(0, 120))}</span>` : ''; }
+      return { at: n.pinnedAt || 0, wide: !list, html: `<button type="button" class="fc-fcard${list ? '' : ' wide'}" data-open-note="${n.id}"><span class="fc-ftop">${list ? FIC.list : FIC.note}${list ? 'Lista' : 'Nota'}${nb ? ' · ' + escapeHtml(nb.name) : ''}<i>${FIC.star}</i></span><b>${escapeHtml(n.title || 'Sem título')}</b>${body}</button>` };
+    })
+  ].sort((a, b) => b.at - a.at);
+  return `<div class="fc-fgrid">${cards.map(c => c.html).join('')}</div>`;
+}
+
+function tabsHtml(queueN){
+  const fav = favTasks().length + favNotes().length;
+  return `<div class="fc-tabs" role="tablist"><button type="button" role="tab" data-tab="hoje" class="${FOCO.tab === 'hoje' ? 'on' : ''}" aria-selected="${FOCO.tab === 'hoje'}">Hoje<span>${queueN}</span></button><button type="button" role="tab" data-tab="fav" class="${FOCO.tab === 'fav' ? 'on' : ''}" aria-selected="${FOCO.tab === 'fav'}"><i class="fc-tstar">${FIC.star}</i>Favoritos<span>${fav}</span></button></div>`;
+}
+const switchHtml = () => `<div class="fc-switch"><div class="fc-switch-in" role="group" aria-label="Modo"><button type="button" class="on" aria-pressed="true">${FIC.target}Foco</button><button type="button" id="fcFull" aria-pressed="false">${FIC.grid}Modo completo</button></div></div>`;
+
+function hojeHtml(today){
   const d = new Date(today + 'T00:00:00');
   const dateTxt = DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
   const tasks = G.state.tasks.filter(inSpace);
@@ -126,7 +179,7 @@ function html(today){
     if(feitas > 0){
       return `<div class="fc-cen"><div id="fcRing">${ring(100, 120, 94, feitas + '/' + feitas, 'var(--success, #1f9d62)')}</div>
         <div class="fc-big">Tudo feito por hoje</div><div class="fc-mm">${feitas} ${feitas === 1 ? 'tarefa concluída' : 'tarefas concluídas'}. Bom descanso.</div>
-        <button type="button" class="fc-btn fc-gho" id="fcExit" style="width:100%">Sair do Foco</button></div>`;
+        <button type="button" class="fc-btn fc-gho" id="fcExit" style="width:100%">Abrir modo completo</button></div>`;
     }
     const next = tasks.filter(t => !t.done && t.dueDate && t.dueDate > today).sort((a, b) => (a.dueDate + (a.dueTime || '')).localeCompare(b.dueDate + (b.dueTime || '')))[0];
     return `<div class="fc-cen"><div class="fc-sun">☀</div><div class="fc-big">Nada para hoje</div><div class="fc-mm">Você não tem tarefas atrasadas, com prazo hoje ou para retomar hoje.</div>
@@ -170,13 +223,25 @@ function sheetHtml(today){
     <button type="button" class="fc-btn fc-gho" id="fcSheetX" style="width:100%; margin-top:6px">Cancelar</button></div></div>`;
 }
 
+function html(today){
+  const queueN = poolOf(today).length + (meetingNow(today) ? 1 : 0);
+  const body = FOCO.tab === 'fav' ? favHtml(today) : hojeHtml(today);
+  const d = new Date(today + 'T00:00:00');
+  return (FOCO.tab === 'fav' ? `<div class="fc-date">${escapeHtml(DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()])}</div>` : '') + tabsHtml(queueN) + body;
+}
+
 const FOCO_X_ICON = '<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/>';
 let timer = null;
 export function renderFoco(){
   const view = document.getElementById('focoView');
   if(!view) return;
-  const btn = document.getElementById('focoBtn');
-  if(btn){ btn.classList.toggle('on', !!G.focoMode); btn.setAttribute('aria-pressed', G.focoMode ? 'true' : 'false'); const lb = btn.querySelector('span'); if(lb) lb.textContent = G.focoMode ? 'Sair do foco' : 'Foco'; const ic = btn.querySelector('svg'); if(ic){ if(!btn.dataset.ico) btn.dataset.ico = ic.innerHTML; ic.innerHTML = G.focoMode ? FOCO_X_ICON : btn.dataset.ico; } btn.title = G.focoMode ? 'Sair do modo Foco' : 'Modo Foco: só o dia de hoje'; btn.setAttribute('aria-label', G.focoMode ? 'Sair do modo Foco' : 'Modo Foco'); if(!btn.dataset.bound){ btn.dataset.bound = '1'; btn.onclick = () => setFoco(!G.focoMode); } }
+  const btn = document.getElementById('focoBtn'); // fora do Foco vira a bolinha que volta ao Foco
+  if(btn){
+    btn.classList.toggle('on', !!G.focoMode); btn.setAttribute('aria-pressed', G.focoMode ? 'true' : 'false');
+    btn.classList.toggle('foco-away', detailOpen());
+    btn.title = 'Voltar ao Modo Foco'; btn.setAttribute('aria-label', 'Voltar ao Modo Foco');
+    if(!btn.dataset.bound){ btn.dataset.bound = '1'; btn.onclick = () => setFoco(!G.focoMode); }
+  }
   const on = focoActive();
   document.body.classList.toggle('foco-on', on);
   if(timer){ clearInterval(timer); timer = null; }
@@ -184,10 +249,14 @@ export function renderFoco(){
   document.querySelectorAll('.main > .view').forEach(v => { if(v !== view) v.style.display = 'none'; });
   view.style.display = 'block';
   const today = todayStr();
-  view.innerHTML = '<div class="fc">' + html(today) + (FOCO.sheet ? sheetHtml(today) : '') + '</div>';
+  view.innerHTML = '<div class="fc">' + html(today) + (FOCO.sheet ? sheetHtml(today) : '') + '</div>' + switchHtml();
   const $ = (s) => view.querySelector(s);
   const first = poolOf(today)[0];
   const openTask = (id) => { G.currentView = 'tasks'; G.activeTaskId = id; G.creatingNewTask = false; render(); window.scrollTo(0, 0); };
+  const openNote = (id) => { G.currentView = 'notes'; G.activeNoteId = id; NOTAS_UI.creatingNewNote = false; render(); window.scrollTo(0, 0); };
+  view.querySelectorAll('[data-open-note]').forEach(b => { b.onclick = () => openNote(b.dataset.openNote); });
+  view.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { FOCO.tab = b.dataset.tab; renderFoco(); window.scrollTo(0, 0); }; });
+  const full = $('#fcFull'); if(full) full.onclick = () => setFoco(false);
   view.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => openTask(b.dataset.open); });
   view.querySelectorAll('[data-done]').forEach(b => { b.onclick = () => { const t = G.state.tasks.find(x => x.id === b.dataset.done); if(t) complete(t); }; });
   const done = $('#fcDone'); if(done) done.onclick = () => { if(first) complete(first); };
