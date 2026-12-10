@@ -124,23 +124,28 @@ export function buildListEditor(state, onChange){
         const visible = state.hideDone ? g.items.filter(i => !i.done) : g.items;
         return `<section class="ck-group" data-sec="${g.section ? g.section.id : ''}">
           ${g.section ? `<div class="ck-sec"><input type="text" class="ck-sec-name" value="${escapeHtml(g.section.name || '')}" placeholder="Nome da seção" aria-label="Nome da seção" data-sec-name="${g.section.id}" autocomplete="off"><i>${secDone.done} de ${secDone.total}</i><button type="button" class="ck-del" title="Excluir seção (os itens ficam na lista)" aria-label="Excluir seção" data-act="del-sec" data-sec-id="${g.section.id}">${icon('x')}</button></div>` : ''}
-          <div class="ck-rows">${visible.map(itemHtml).join('')}</div>
+          <div class="ck-rows" data-grp="${g.section ? g.section.id : '_'}">${visible.map(itemHtml).join('')}</div>
           <div class="ck-add"><button type="button" class="ck-add-btn" data-act="add" data-sec-id="${g.section ? g.section.id : ''}">${icon('plus')}<span>Adicionar item</span></button></div>
         </section>`;
       }).join('')}
       <div class="ck-foot"><button type="button" class="ck-sec-btn" data-act="add-sec">${icon('plus')}<span>Nova seção</span></button></div>`;
 
-    root.querySelectorAll('.ck-group').forEach(grp => {
-      const sid = grp.dataset.sec || null;
-      makeSortable(grp.querySelector('.ck-rows'), { rowSel: '.ck-row', onReorder: (ids) => {
-        // novas posições dos itens deste grupo dentro da lista geral
-        const mine = state.items.filter(i => (i.sectionId || null) === sid && ids.includes(i.id));
-        const slots = state.items.map((it, idx) => mine.includes(it) ? idx : -1).filter(idx => idx >= 0);
-        const ordered = ids.map(id => state.items.find(i => i.id === id));
-        slots.forEach((idx, k) => { state.items[idx] = ordered[k]; });
-        changed(); render();
-      } });
-    });
+    // um só conjunto de linhas: dá para arrastar o item de uma seção para outra
+    makeSortable(root, { rowSel: '.ck-row', onReorder: (ids) => {
+      const secOf = {};
+      root.querySelectorAll('.ck-group').forEach(g => g.querySelectorAll('.ck-row').forEach(r => { secOf[r.dataset.id] = g.dataset.sec || null; }));
+      const byId = new Map(state.items.map(i => [i.id, i]));
+      const shown = new Set(ids);
+      const next = [];
+      [null, ...state.sections.map(s => s.id)].forEach(gid => {
+        const visible = ids.filter(id => (secOf[id] || null) === gid).map(id => byId.get(id)).filter(Boolean);
+        visible.forEach(i => { i.sectionId = gid; });
+        const hidden = state.items.filter(i => !shown.has(i.id) && (i.sectionId || null) === gid);
+        next.push(...visible, ...hidden);
+      });
+      state.items.forEach(i => { if(!next.includes(i)) next.push(i); });
+      state.items = next; changed(); render();
+    } });
 
     if(focusId){ const el = root.querySelector(`.ck-row[data-id="${focusId}"] .ck-tx`); if(el){ el.focus(); const n = el.value.length; el.setSelectionRange(n, n); } focusId = null; }
     if(focusSection){ const el = root.querySelector(`[data-sec-name="${focusSection}"]`); if(el) el.focus(); focusSection = null; }

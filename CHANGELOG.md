@@ -1,3 +1,7 @@
+## [3.70.3] - 2026-12-10
+- Notas/Lista: arrastar um item entre seções (um só conjunto de linhas; o arrastar compartilhado nota também a mudança de grupo). Busca do topo mostra "Lista · n de m concluídos" nas notas-lista.
+- Testes: tarefas "feitas/criadas hoje" do Resumo não dependem mais da hora do dia; teste do botão "+" acompanha o rótulo "Nova" das Notas; pipeline instala as dependências da raiz (esbuild).
+
 ## [3.70.2] - 2026-12-10
 - Notas: a lista lateral mostra o ícone de nota (file-text) na frente das notas de texto, como já havia o de lista. No tema escuro os ícones de nota/lista e os destaques da lista (+ Adicionar item, Nova seção) usam o azul claro (--primary-dark) em vez do azul da marca, escuro demais.
 

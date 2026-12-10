@@ -42,6 +42,8 @@ export function makeSortable(container, { rowSel, onReorder }){
   if(!container) return;
   const rowsOf = () => Array.from(container.querySelectorAll(rowSel)).filter(r => r.querySelector('.drag-grip'));
   const idsOf = () => rowsOf().map(r => r.dataset.id);
+  /* assinatura: ordem + grupo de cada linha (data-grp do pai), para notar também a linha que muda de grupo sem mudar a ordem geral */
+  const sigOf = () => rowsOf().map(r => r.dataset.id + '@' + ((r.parentNode && r.parentNode.dataset && r.parentNode.dataset.grp) || '')).join('|');
 
   container.querySelectorAll('.drag-grip').forEach(grip => {
     const row = grip.closest(rowSel);
@@ -50,7 +52,7 @@ export function makeSortable(container, { rowSel, onReorder }){
     grip.addEventListener('pointerdown', e => {
       if(e.button !== undefined && e.button !== 0) return;
       e.preventDefault();
-      const before = idsOf().join('|');
+      const before = sigOf();
       row.classList.add('dragging');
       container.classList.add('sorting');
       const auto = startAutoScroll(container);
@@ -75,8 +77,7 @@ export function makeSortable(container, { rowSel, onReorder }){
         auto.stop();
         row.classList.remove('dragging');
         container.classList.remove('sorting');
-        const after = idsOf();
-        if(after.join('|') !== before) onReorder(after);
+        if(sigOf() !== before) onReorder(idsOf());
       };
       /* ouvidos no documento (não na alça): ao mover a linha no DOM o navegador solta a captura do ponteiro */
       document.addEventListener('pointermove', move);

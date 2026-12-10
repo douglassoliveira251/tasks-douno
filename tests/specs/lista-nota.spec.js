@@ -110,4 +110,29 @@ test.describe('Notas — formato Lista', () => {
     expect(copia.items).toHaveLength(2);
     expect(await page.evaluate(() => state.notes.find(n => n.id !== 'l1').items === state.notes.find(n => n.id === 'l1').items)).toBe(false);
   });
+  test('arrastar um item para outra seção; a busca da lupa mostra o andamento da lista', async ({ page }) => {
+    await page.evaluate(() => {
+      const cat = state.categories[0].id;
+      state.notebooks = [{ id: 'nbx', name: 'Pessoal', categoryId: cat, createdAt: 1 }];
+      state.notes = [{ id: 'l1', kind: 'list', title: 'Mercado', body: '', notebookId: 'nbx', categoryId: cat, createdAt: 1, updatedAt: 1, archived: false, pinned: false, tagIds: [], attachments: [], hideDone: false,
+        sections: [{ id: 's1', name: 'Frios' }],
+        items: [{ id: 'i1', text: 'Pão', qty: '', done: true, sectionId: null }, { id: 'i2', text: 'Arroz', qty: '', done: false, sectionId: null },
+                { id: 'i3', text: 'Queijo', qty: '', done: false, sectionId: 's1' }, { id: 'i4', text: 'Presunto', qty: '', done: false, sectionId: 's1' }] }];
+      activeNoteId = 'l1'; expandedNotebookIds.add('nbx'); render();
+    });
+    const alca = await page.locator('.ck-row[data-id="i2"] .drag-grip').boundingBox();
+    const alvo = await page.locator('.ck-row[data-id="i4"]').boundingBox();
+    await page.mouse.move(alca.x + alca.width / 2, alca.y + alca.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(alvo.x + 40, alvo.y + 2, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(1000); // salvamento automático da lista
+    const n = await page.evaluate(() => state.notes[0]);
+    expect(n.items.find(i => i.id === 'i2').sectionId).toBe('s1');
+    expect(n.items.filter(i => i.sectionId === 's1').map(i => i.id)).toEqual(['i3', 'i2', 'i4']);
+    expect(n.items.filter(i => !i.sectionId).map(i => i.id)).toEqual(['i1']);
+
+    await page.locator('#searchInput').fill('Mercado');
+    await expect(page.locator('body')).toContainText('Lista · 1 de 4 concluídos');
+  });
 });

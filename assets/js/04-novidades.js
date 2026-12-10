@@ -4,6 +4,7 @@
    APP_VERSION): é ela que decide se o painel abre sozinho e se a bolinha
    aparece no menu. */
 export const WHATS_NEW = [
+  { version:'3.70.3', date:'10/12/2026', title:'Listas: mover item entre seções e busca', text:'Na lista, dá para arrastar um item de uma seção para outra. Na busca do topo, a lista aparece com o andamento (ex.: Lista · 1 de 4 concluídos).' },
   { version:'3.70.2', date:'10/12/2026', title:'Ícone de nota na lista', text:'Cada nota da lista agora mostra o ícone de nota (ou de lista), e no modo escuro esses ícones ficam em azul mais claro, para aparecerem melhor.' },
   { version:'3.70.1', date:'09/12/2026', title:'Botão Nova nas Notas', text:'Nas Notas, o botão agora é um só, "Nova ▾": ao clicar aparecem as opções Nova nota e Nova lista (antes a seta ficava separada ao lado de "Nova nota").' },
   { version:'3.70.0', date:'09/12/2026', title:'Listas dentro das Notas', text:'O botão "Nova ▾" das Notas abre as opções Nova nota e Nova lista. A lista tem itens marcáveis (Enter cria o próximo), quantidade, seções, barra de progresso, "Desmarcar tudo" e "Ocultar concluídos". Na lista de notas ela aparece com ícone e o andamento (ex.: 3 de 9). Dá para converter entre Texto e Lista e exportar em Markdown.' },

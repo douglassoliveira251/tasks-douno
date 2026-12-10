@@ -1,3 +1,4 @@
+import { listProgressLabel } from './69-lista-de-itens.js';
 import { G } from './globais.js';
 import { PAGE_HEADER_ICONS } from './05-novidades-painel.js';
 import { catById, dateToStr, escapeHtml, fmtDate, fold, todayStr } from './10-helpers.js';
@@ -171,6 +172,7 @@ export function searchRowInfo(kind, it, term){
     snip = fold(it.title || '').includes(fold(term.trim())) ? body.slice(0, 110) + (body.length > 110 ? '…' : '') : searchSnippet(it, term);
     const nb = it.notebookId ? G.state.notebooks.find(x => x.id === it.notebookId) : null;
     parts.push(`<span>${nb ? 'Caderno ' + escapeHtml(nb.name || 'sem nome') : 'Sem caderno'}</span>`);
+    if(it.kind === 'list') parts.push(`<span>Lista · ${listProgressLabel(it.items)} concluídos</span>`);
     const tg = srTags(it); if(tg) parts.push(tg);
     if(it.pinned) parts.push('<span>Fixada</span>');
     if(it.updatedAt) when = srAgo(it.updatedAt);
