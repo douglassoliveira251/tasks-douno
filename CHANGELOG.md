@@ -1,3 +1,6 @@
+## [3.71.1] - 2026-12-10
+- PWA: o voltar do aparelho não sai mais do app. Uma entrada-guarda no fundo do histórico absorve o voltar no primeiro nível; com tarefa ou nota aberta (celular), o voltar fecha o item e fechar pela tela desfaz a entrada. Só liga no app instalado (display-mode standalone / iOS) ou com `localStorage.dounoGuardVoltar = '1'` (testes); no navegador comum o histórico segue como antes. Novo `tests/specs/voltar-pwa.spec.js`.
+
 ## [3.71.0] - 2026-12-10
 - Foco (celular): abas **Hoje | Favoritos**. Favoritos mostra em cartões as tarefas, notas e listas com estrela (lista com barra de progresso, nota com prévia). Sem a barra de menus no Foco: embaixo, o seletor **Foco | Modo completo**. No Modo completo some o botão "Sair do foco" do topo e o Foco passa a ser uma bolinha flutuante acima da barra (some com tarefa/nota aberta). Abrir tarefa ou nota pelo Foco e fechar (botão "‹ Foco") volta ao Foco, na mesma aba.
 

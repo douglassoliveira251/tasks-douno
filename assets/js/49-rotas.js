@@ -48,6 +48,44 @@ export function routeIsCanonical(){
   return location.hash === (route ? '#/' + route : '');
 }
 
+/* ---- Voltar do aparelho no app instalado (PWA) ----
+   Instalado, "voltar" no primeiro nível levava para fora do app (a página anterior ou a tela de login). Agora o app deixa
+   uma entrada-guarda no fundo do histórico: ao chegar nela, o voltar é absorvido (a entrada do topo é recriada) e o app fica
+   onde está. Com tarefa ou nota aberta, o voltar fecha o item em vez de trocar de tela. Só liga no app instalado
+   (display-mode: standalone / iOS) ou com localStorage.dounoGuardVoltar = '1' (testes); no navegador comum nada muda. */
+const isMobile = () => !!(window.matchMedia && window.matchMedia('(max-width:768px)').matches);
+export function guardOn(){
+  if(G.standalonePage) return false;
+  try{ if(localStorage.getItem('dounoGuardVoltar') === '1') return true; }catch(e){}
+  return !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone);
+}
+const detailOpen = () => !!(G.activeTaskId || G.creatingNewTask || (isMobile() && (G.activeNoteId || NOTAS_UI.creatingNewNote)));
+function closeDetail(){
+  if(NOTAS_UI.currentNoteComposerCommit) { try{ NOTAS_UI.currentNoteComposerCommit(); }catch(e){} }
+  G.activeTaskId = null; G.creatingNewTask = false;
+  if(isMobile()) G.activeNoteId = null;
+  NOTAS_UI.creatingNewNote = false; NOTAS_UI.pendingNoteNotebookId = null;
+  render();
+}
+let detailPushed = false;
+/* chamada a cada render: abrir um item cria uma entrada (o voltar a consome); fechar pela tela a desfaz */
+export function syncDetailHistory(){
+  if(!guardOn()) return;
+  const open = detailOpen();
+  if(open && !detailPushed){ detailPushed = true; try{ history.pushState({ dnGuard: 'detail' }, '', location.href); }catch(e){} }
+  else if(!open && detailPushed){ detailPushed = false; if(history.state && history.state.dnGuard === 'detail'){ try{ history.back(); }catch(e){} } }
+}
+function installGuard(){
+  if(!guardOn() || (history.state && history.state.dnGuard)) return;
+  try{ history.replaceState({ dnGuard: 'base' }, '', location.href); history.pushState({ dnGuard: 'top' }, '', location.href); }catch(e){}
+}
+window.addEventListener('popstate', (e) => {
+  if(!guardOn()) return;
+  const st = e.state && e.state.dnGuard;
+  if(detailOpen() && st !== 'detail'){ detailPushed = false; closeDetail(); if(st === 'base'){ try{ history.pushState({ dnGuard: 'top' }, '', location.href); }catch(e2){} } return; }
+  if(st === 'base'){ try{ history.pushState({ dnGuard: 'top' }, '', location.href); }catch(e2){} } // no fundo: fica no app
+});
+
 let routeSynced = false;
 export function syncRouteToView(){
   if(G.standalonePage) return;
@@ -59,7 +97,7 @@ export function syncRouteToView(){
     ? APP_BASE + (route ? '/' + route : '') + location.search
     : location.pathname + location.search + (route ? '#/' + route : '');
   // a primeira acomodação (/ vira /app, /app/xyz vira /app) troca o endereço; as seguintes entram no histórico
-  try{ history[routeSynced ? 'pushState' : 'replaceState'](null, '', url); }catch(e){}
+  try{ if(routeSynced) history.pushState(guardOn() ? { dnGuard: 'top' } : null, '', url); else history.replaceState(history.state, '', url); }catch(e){}
   routeSynced = true;
 }
 
@@ -85,6 +123,8 @@ window.addEventListener('popstate', () => {
   render();
 });
 window.addEventListener(ROUTE_MODE === 'path' ? 'popstate' : 'hashchange', onRouteChange);
+// o primeiro popstate/hashchange de um voltar absorvido pela guarda não pode trocar de tela
+installGuard();
 
 // a tela inicial vem do endereço (sem tela no endereço, é o Resumo)
 G.currentView = routeFromLocation();

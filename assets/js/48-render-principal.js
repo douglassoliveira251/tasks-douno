@@ -19,7 +19,7 @@ import { renderProjects } from './32-projetos-lista-e-detalhe.js';
 import { renderLibrary } from './57-biblioteca.js';
 import { renderSpaceSelector } from './45-nav-view-switch.js';
 import { updateNotifBadge } from './46-busca-e-notificacoes.js';
-import { syncRouteToView } from './49-rotas.js';
+import { syncRouteToView, syncDetailHistory } from './49-rotas.js';
 
 /* ===================== RENDER PRINCIPAL ===================== */
 export const VIEW_TITLES = { dashboard:'Visão geral', tasks:'Tarefas', notes:'Notas', projects:'Projetos', calendar:'Calendário', library:'Biblioteca', settings:'Configurações' };
@@ -50,6 +50,7 @@ export function render(){
   if(G.currentView === 'dashboard' && isMobileViewport()) G.currentView = 'tasks';
   saveUiSession();
   syncRouteToView();
+  syncDetailHistory();
   render_syncStages();
   // trocou de espaço (ou acabou de abrir): usa o agrupamento guardado para ele
   if(groupModeKey() !== G.lastGroupModeKey){
