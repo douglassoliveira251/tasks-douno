@@ -5122,3 +5122,11 @@ body.lib-dragging #libTree [data-folder], body.lib-dragging #libTree .lib-space{
   .notes-layout.m-editing .note-composer-inline[data-kind="list"] .note-toolbar-row .ck-tools .ck-chip span{display:none;}
   .notes-layout.m-editing .note-composer-inline[data-kind="list"] .note-toolbar-row .ck-tools .ck-chip{padding:0 10px;}
 }
+
+/* tema escuro: ícones de nota/lista e destaques da lista em azul mais claro (o azul da marca é escuro demais sobre o fundo) */
+[data-theme="dark"] .nli-kind,
+[data-theme="dark"] .ck-add-btn svg,
+[data-theme="dark"] .ck-sec-btn,
+[data-theme="dark"] .ck-sec-btn svg,
+[data-theme="dark"] .task-menu-item.tpl-item[data-kind] svg{color:var(--primary-dark);}
+[data-theme="dark"] .ck-seg button.on{color:var(--primary-dark);}

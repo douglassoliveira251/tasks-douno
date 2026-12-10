@@ -1,3 +1,6 @@
+## [3.70.2] - 2026-12-10
+- Notas: a lista lateral mostra o ícone de nota (file-text) na frente das notas de texto, como já havia o de lista. No tema escuro os ícones de nota/lista e os destaques da lista (+ Adicionar item, Nova seção) usam o azul claro (--primary-dark) em vez do azul da marca, escuro demais.
+
 ## [3.70.1] - 2026-12-09
 - Notas: o botão de criar vira um só, "Nova ▾" (com a setinha dentro), e abre as opções Nova nota e Nova lista; some a seta separada ao lado de "Nova nota".
 

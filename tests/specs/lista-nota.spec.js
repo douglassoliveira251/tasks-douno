@@ -43,6 +43,10 @@ test.describe('Notas — formato Lista', () => {
     await page.locator('#nbAllRow').click();
     await expect(page.locator('.notes-list-item .ck-prog').first()).toHaveText('1 de 3');
     await expect(page.locator('.notes-list-item .nli-kind').first()).toBeVisible();
+    // toda nota da lista tem o ícone do seu tipo (nota de texto ou lista)
+    await page.evaluate(() => { const cat = state.categories[0].id; state.notes.push({ id: 'tx', kind: 'text', title: 'Texto', body: '<div>abc</div>', notebookId: state.notes[0].notebookId, categoryId: cat, createdAt: 1, updatedAt: 1, archived: false, pinned: false, tagIds: [], attachments: [] }); render(); });
+    await expect(page.locator('.notes-list-item .nli-kind')).toHaveCount(2);
+    await expect(page.locator('.notes-list-item[data-note-id="tx"] .nli-kind')).toHaveAttribute('title', 'Nota');
   });
 
   test('seções agrupam itens; Desmarcar tudo e Ocultar concluídos', async ({ page }) => {

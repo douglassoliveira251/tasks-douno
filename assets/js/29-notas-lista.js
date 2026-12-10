@@ -483,7 +483,7 @@ function buildNotesListCol(matches, noteOrderOf, withFilters){
   col.className = 'notes-list-col';
   col.innerHTML = list.length ? list.map(n => `
     <div class="notes-list-item${n.id === G.activeNoteId ? ' on' : ''}" data-note-id="${n.id}" draggable="true">
-      <div class="nli-top">${isList(n) ? `<span class="nli-kind" title="Lista">${icon('list-bullets')}</span>` : ''}<b>${escapeHtml(n.title || 'Sem título')}</b>${isList(n) ? `<span class="ck-prog">${listProgressLabel(n.items)}</span>` : ''}<button type="button" class="nb-note-pin-btn ${n.pinned ? 'pinned' : ''}" data-pin-note-id="${n.id}" title="${n.pinned ? 'Tirar dos favoritos' : 'Favoritar'}">${icon('star', n.pinned ? 'bold' : 'regular')}</button></div>
+      <div class="nli-top"><span class="nli-kind" title="${isList(n) ? 'Lista' : 'Nota'}">${icon(isList(n) ? 'list-bullets' : 'file-text')}</span><b>${escapeHtml(n.title || 'Sem título')}</b>${isList(n) ? `<span class="ck-prog">${listProgressLabel(n.items)}</span>` : ''}<button type="button" class="nb-note-pin-btn ${n.pinned ? 'pinned' : ''}" data-pin-note-id="${n.id}" title="${n.pinned ? 'Tirar dos favoritos' : 'Favoritar'}">${icon('star', n.pinned ? 'bold' : 'regular')}</button></div>
       <p>${escapeHtml(isList(n) ? listPreview(n) : stripHtml((n.body || '').replace(/<\/(div|p|li|h[1-6])>|<br\s*\/?>/gi, '$& ')).replace(/\s+/g, ' ').trim().slice(0, 160))}</p>
       <small>${escapeHtml(nbName(n.notebookId))} · ${fmtNoteWhen(n.updatedAt || n.createdAt)}</small>
     </div>`).join('') : '<div class="notes-list-empty">Nenhuma nota aqui.</div>';
