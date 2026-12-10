@@ -20,13 +20,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
+      # alguns testes (ex.: resumo-por-espaco) carregam o esbuild da raiz do projeto: instala a raiz antes de qualquer teste
+      - name: Dependências da raiz
+        run: npm ci
+        working-directory: .
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - name: Build e testes do resultado publicado
         run: |
           cd ..
-          npm ci
           npm run build
           cd tests
           TEST_DIST=1 npm test
