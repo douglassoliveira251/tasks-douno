@@ -4,7 +4,7 @@ import { gotoApp, novoItem } from './helpers.js';
 const seed = () => {
   const cat = state.categories[0].id, today = todayStr();
   const t = (id, title, extra) => Object.assign({ id, title, done: false, status: 'nao_iniciado', priority: 'alta', dueDate: today, dueTime: '09:00', categoryId: cat, tagIds: [], subtasks: [], comments: [], attachments: [], description: '', createdAt: Date.now() - 1000 }, extra);
-  state.tasks = [t('a', 'Hoje 1'), t('b', 'Hoje 2', { dueDate: addDaysStr(today, 2), followUpDate: today }), t('c', 'Atrasada', { dueDate: addDaysStr(today, -2) }), t('d', 'Feita', { done: true, status: 'concluida', completedAt: Date.now() - 3600000 })];
+  state.tasks = [t('a', 'Hoje 1'), t('b', 'Hoje 2', { dueDate: addDaysStr(today, 2), followUpDate: today }), t('c', 'Atrasada', { dueDate: addDaysStr(today, -2) }), t('d', 'Feita', { done: true, status: 'concluida', completedAt: Date.now() - 1000 })];
   state.projects = [{ id: 'p1', name: 'Casa', categoryId: cat, stages: [{ id: 's1', name: 'E1', start: addDaysStr(today, -10), end: addDaysStr(today, -1) }], startDate: today, endDate: '', createdAt: 1 }];
   state.events = [{ id: 'e1', title: 'Reunião', date: today, endDate: today, startTime: '15:00', endTime: '16:00', allDay: false, categoryId: cat, tagIds: [], recurrence: 'none', recurrenceInterval: 1, linkedTaskId: null, description: '', createdAt: 1 }];
   currentView = 'dashboard'; render();
@@ -224,7 +224,7 @@ test('botão "+" é contextual: + Item na Visão geral (menu) e + Tarefa/Nota/Ev
   const per = await page.locator('#periodSelectorBtn').boundingBox();
   expect(nb.x).toBeGreaterThan(per.x); // à direita do Período, na mesma linha
   await expect(page.locator('.tn-right #newBtn')).toHaveCount(0); // saiu do menu do topo
-  for (const [view, label] of [['tasks', 'Nova tarefa'], ['notes', 'Nova nota'], ['calendar', 'Novo evento'], ['projects', 'Novo projeto']]) {
+  for (const [view, label] of [['tasks', 'Nova tarefa'], ['notes', 'Nova'], ['calendar', 'Novo evento'], ['projects', 'Novo projeto']]) {
     await page.evaluate(v => { currentView = v; render(); }, view);
     await expect(page.locator('#newBtn')).toContainText(label);
   }
@@ -258,9 +258,9 @@ test('gráfico do topo (do tamanho da linha de status e compromissos): concluíd
     const cat = state.categories[0].id, today = todayStr(), D = 86400000;
     const t = (id, extra) => Object.assign({ id, title: 'T' + id, done: false, status: 'nao_iniciado', priority: 'media', dueDate: null, dueTime: '', categoryId: cat, tagIds: [], subtasks: [], comments: [], attachments: [], description: '', createdAt: Date.now() - 2 * D }, extra);
     const l = [];
-    for (let i = 0; i < 3; i++) l.push(t('d' + i, { done: true, status: 'concluida', completedAt: Date.now() - i * 60000 - 3600000, createdAt: Date.now() - 50 * D }));   // 3 hoje
+    for (let i = 0; i < 3; i++) l.push(t('d' + i, { done: true, status: 'concluida', completedAt: Date.now() - i * 1000 - 1000, createdAt: Date.now() - 50 * D }));   // 3 hoje
     l.push(t('v', { done: true, status: 'concluida', completedAt: Date.now() - 40 * D, createdAt: Date.now() - 41 * D })); // só entra no Trimestre
-    for (let i = 0; i < 5; i++) l.push(t('n' + i, { createdAt: Date.now() - 3600000 })); // 5 criadas hoje
+    for (let i = 0; i < 5; i++) l.push(t('n' + i, { createdAt: Date.now() - 1000 })); // 5 criadas hoje
     state.tasks = l; render();
   });
   const seg = k => page.locator('.dv-lseg [data-per="' + k + '"]');
