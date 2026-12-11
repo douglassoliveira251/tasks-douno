@@ -1,3 +1,6 @@
+## [3.72.1] - 2026-12-11
+- Calendário: ao **salvar** mudanças numa agenda recorrente, pergunta **só esta ocorrência** (cria um evento avulso no dia e grava a data em `exdates` da série), **esta e as seguintes** (a série termina no dia anterior e uma nova começa no dia, com `exdates` posteriores) ou **todas** (altera a série e mantém o início dela). O formulário mostra o dia da ocorrência aberta; o dia mexido ali desloca a série no caso "todas". Sem alteração, salvar não pergunta; na primeira ocorrência não há "esta e as seguintes". Testes em `calendar-excluir-ocorrencia.spec.js`.
+
 ## [3.72.0] - 2026-12-11
 - Calendário: excluir uma agenda recorrente pergunta **só esta ocorrência**, **esta e as seguintes** ou **todas**. "Só esta" grava a data em `exdates` (a série continua); "esta e as seguintes" encerra a série no dia anterior (`recurrenceEndDate`); na primeira ocorrência só há "só esta" e "todas". As visões do calendário passam o dia clicado ao abrir a agenda (`openEventComposer(ev, dia)`). Agenda que não repete mantém a confirmação simples. Limitação: no Outlook a exclusão de uma única ocorrência ainda não é replicada (o encerramento da série é). Novo `tests/specs/calendar-excluir-ocorrencia.spec.js`.
 

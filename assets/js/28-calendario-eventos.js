@@ -91,6 +91,14 @@ export function openEventComposer(existingEvent, defaultDate, prefillTaskId, def
     linkedTaskId: null, description:'', createdAt: Date.now()
   };
   if(ev.endDate === undefined) ev.endDate = ev.date;
+  /* agenda recorrente aberta por uma ocorrência: o formulário mostra o dia dessa ocorrência (não o início da série);
+     ao salvar pergunta se vale só para ela, para ela e as seguintes ou para todas */
+  const seriesDate = existingEvent ? existingEvent.date : null;
+  const occ0 = (isEditing && existingEvent.recurrence && existingEvent.recurrence !== 'none' && defaultDate) ? occurrenceStartFor(existingEvent, defaultDate) : null;
+  const dayDiff = (a, b) => { const u = d => { const [y, m, dd] = d.split('-').map(Number); return Date.UTC(y, m - 1, dd); }; return Math.round((u(b) - u(a)) / 86400000); };
+  if(occ0 && occ0 !== ev.date){ const span = dayDiff(ev.date, ev.endDate || ev.date); ev.date = occ0; ev.endDate = addDaysStr(occ0, span); }
+  const evSig = (e) => JSON.stringify(['title','date','endDate','startTime','endTime','allDay','description','categoryId','tagIds','attendees','recurrence','recurrenceInterval','recurrenceEndDate','linkedTaskId','location'].map(k => { const v = e[k]; return (v === undefined || v === null || v === '' || v === false || (Array.isArray(v) && !v.length)) ? null : v; }));
+  const startSig = evSig(ev);
   /* clicou numa faixa de horário da grade: começa nesse horário (e dura 1 h, sem passar da meia-noite) */
   if(!isEditing && defaultStart && /^\d{2}:\d{2}$/.test(defaultStart)){
     ev.startTime = defaultStart;
@@ -508,7 +516,8 @@ export function openEventComposer(existingEvent, defaultDate, prefillTaskId, def
     };
   }
 
-  modal.querySelector('#evSaveBtn').onclick = () => {
+  modal.querySelector('#evSaveBtn').onclick = (clickEv) => {
+    clickEv.stopPropagation();
     const rawAttendees = modal.querySelector('#evAttendees').value.split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
     const badEmails = rawAttendees.filter(x => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
     const errEl = modal.querySelector('#evAttendeesError');
@@ -531,18 +540,55 @@ export function openEventComposer(existingEvent, defaultDate, prefillTaskId, def
     ev.description = modal.querySelector('#evDescription').value;
     ev.updatedAt = Date.now();
     ev.wasEdited = isEditing;
-    if(ev.recurrence && ev.recurrence !== 'none') ev.recurrenceBaseDate = ev.date;
-    let target = ev;
-    if(isEditing){
-      target = existingEvent;
-      Object.keys(target).forEach(k => { if(!(k in ev)) delete target[k]; });
-      Object.assign(target, ev);
-    } else {
-      G.state.events.push(ev);
+    const finish = (scope) => {
+      const orig = existingEvent;
+      if(scope === 'this' || (scope === 'following' && occ0 && occ0 !== seriesDate)){
+        const nu = JSON.parse(JSON.stringify(ev));
+        nu.id = uid('event'); nu.outlookEventId = null; nu.createdAt = Date.now(); nu.wasEdited = false;
+        if(scope === 'this'){
+          nu.recurrence = 'none'; nu.recurrenceInterval = 1; delete nu.recurrenceEndDate; delete nu.exdates;
+          orig.exdates = Array.from(new Set([...(orig.exdates || []), occ0])).sort();
+        } else {
+          const end = addDaysStr(occ0, -1);
+          const rest = (orig.exdates || []).filter(d => d >= occ0);
+          if(rest.length) nu.exdates = rest; else delete nu.exdates;
+          orig.recurrenceEndDate = end;
+          orig.exdates = (orig.exdates || []).filter(d => d <= end);
+        }
+        nu.recurrenceBaseDate = nu.date;
+        orig.updatedAt = Date.now();
+        G.state.events.push(nu);
+        closeEventComposer(); markDirty();
+        syncEventToOutlook(orig); syncEventToOutlook(nu);
+        return;
+      }
+      if(occ0){ // para todas: o dia mexido no formulário desloca a série inteira
+        const span = dayDiff(ev.date, ev.endDate || ev.date);
+        ev.date = addDaysStr(seriesDate, dayDiff(occ0, ev.date));
+        ev.endDate = addDaysStr(ev.date, span);
+      }
+      if(ev.recurrence && ev.recurrence !== 'none') ev.recurrenceBaseDate = ev.date;
+      let target = ev;
+      if(isEditing){
+        target = existingEvent;
+        Object.keys(target).forEach(k => { if(!(k in ev)) delete target[k]; });
+        Object.assign(target, ev);
+      } else {
+        G.state.events.push(ev);
+      }
+      closeEventComposer();
+      markDirty();
+      syncEventToOutlook(target);
+    };
+    if(occ0 && evSig(ev) !== startSig){
+      const first = occ0 === seriesDate;
+      const options = [{ label: 'Só esta ocorrência', hint: fmtDate(occ0) + ' vira um evento avulso; as outras continuam', run: () => finish('this') }];
+      if(!first) options.push({ label: 'Esta e as seguintes', hint: 'a série se divide a partir de ' + fmtDate(occ0), run: () => finish('following') });
+      options.push({ label: 'Todas as ocorrências', hint: 'altera a série inteira', run: () => finish('all') });
+      openChoicePortal(modal.querySelector('#evSaveBtn'), 'Salvar alterações em', options);
+      return;
     }
-    closeEventComposer();
-    markDirty();
-    syncEventToOutlook(target);
+    finish('all');
   };
 
   document.getElementById('eventComposerOverlay').classList.add('show');
