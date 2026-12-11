@@ -5162,3 +5162,10 @@ body.lib-dragging #libTree [data-folder], body.lib-dragging #libTree .lib-space{
   .fc-switch-in button.on{background:var(--primary); color:#fff;}
   .fc-switch-in svg{width:18px; height:18px;}
 }
+
+/* v3.72.0 — excluir agenda recorrente: só esta, esta e as seguintes ou todas */
+.confirm-choice-list{display:flex; flex-direction:column; gap:6px; margin:8px 0;}
+.confirm-choice{display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; text-align:left; padding:9px 12px; border:1.5px solid var(--border); border-radius:10px; background:var(--surface); color:var(--ink); font:inherit; cursor:pointer;}
+.confirm-choice b{font-size:13.5px; font-weight:800;} .confirm-choice small{font-size:11.5px; color:var(--ink-soft);}
+.confirm-choice:hover, .confirm-choice:focus-visible{border-color:var(--primary); outline:none;}
+.confirm-choice.danger b{color:var(--danger);} .confirm-choice.danger:hover, .confirm-choice.danger:focus-visible{border-color:var(--danger);}

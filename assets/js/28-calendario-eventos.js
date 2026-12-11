@@ -1,12 +1,14 @@
 import { G } from './globais.js';
 import { deleteEventFromOutlook, refreshOutlookStatus, syncEventToOutlook } from './03-outlook.js';
 import { markDirty, persistOnly } from './08-persistencia.js';
-import { catById, dateToStr, escapeHtml, todayStr, uid } from './10-helpers.js';
-import { openConfirmPortal, renderTaskLinkPicker, renderUnifiedTagPicker } from './13-portais-de-tarefa.js';
+import { catById, dateToStr, escapeHtml, fmtDate, todayStr, uid } from './10-helpers.js';
+import { openChoicePortal, openConfirmPortal, renderTaskLinkPicker, renderUnifiedTagPicker } from './13-portais-de-tarefa.js';
 import { openRecurrencePortal } from './14-portal-de-recorrencia.js';
 import { closeTagsPortal, ensureTagsPortal, openMoveGroupPortal, positionTagsPortalNear } from './15-portais-de-grupo-e-etiquetas.js';
 import { recurrenceSummaryLabel } from './16-painel-lateral-de-tarefa.js';
 import { timeToMinutes } from './27-calendario-vistas.js';
+import { addDaysStr, occurrenceStartFor } from './25-calendario.js';
+import { showToast } from './42-nuvem-persistencia.js';
 import { icon } from './icones.js';
 
 export function addOneHourToTime(timeStr){
@@ -75,6 +77,7 @@ export function downloadEventAsICS(ev){
   setTimeout(() => { try{ URL.revokeObjectURL(url); }catch(e){} }, 1000);
 }
 
+/* existingEvent + defaultDate: defaultDate é o dia da ocorrência clicada (usado ao excluir só uma ocorrência) */
 export function openEventComposer(existingEvent, defaultDate, prefillTaskId, defaultStart){
   const isEditing = !!existingEvent;
   const defaultTimes = nextRoundedHourTimes();
@@ -451,12 +454,36 @@ export function openEventComposer(existingEvent, defaultDate, prefillTaskId, def
   if(isEditing){
     modal.querySelector('#evDeleteBtn').onclick = (e) => {
       e.stopPropagation();
-      openConfirmPortal(e.currentTarget, 'Excluir esta agenda?', () => {
+      const removeAll = () => {
         deleteEventFromOutlook(ev);
         G.state.events = G.state.events.filter(x => x.id !== ev.id);
         closeEventComposer();
         markDirty();
-      });
+      };
+      const recurring = existingEvent.recurrence && existingEvent.recurrence !== 'none';
+      if(!recurring || !defaultDate){ openConfirmPortal(e.currentTarget, 'Excluir esta agenda?', removeAll); return; }
+      /* agenda recorrente: só esta ocorrência, esta e as seguintes, ou a série toda */
+      const occ = occurrenceStartFor(existingEvent, defaultDate);
+      const occLabel = fmtDate(occ);
+      const isFirst = occ === existingEvent.date;
+      const options = [
+        { label: 'Só esta ocorrência', hint: occLabel + ' · as outras continuam', run: () => {
+          const t = existingEvent;
+          t.exdates = Array.from(new Set([...(t.exdates || []), occ])).sort();
+          t.updatedAt = Date.now();
+          closeEventComposer(); markDirty(); showToast('Ocorrência de ' + occLabel + ' excluída.'); syncEventToOutlook(t);
+        } },
+        { label: isFirst ? 'Todas as ocorrências' : 'Esta e as seguintes', hint: isFirst ? 'a primeira é esta: exclui a série' : 'a série termina em ' + fmtDate(addDaysStr(occ, -1)), danger: true, run: () => {
+          if(isFirst){ removeAll(); return; }
+          const t = existingEvent;
+          t.recurrenceEndDate = addDaysStr(occ, -1);
+          t.exdates = (t.exdates || []).filter(d => d <= t.recurrenceEndDate);
+          t.updatedAt = Date.now();
+          closeEventComposer(); markDirty(); showToast('Esta e as seguintes foram excluídas.'); syncEventToOutlook(t);
+        } },
+      ];
+      if(!isFirst) options.push({ label: 'Todas as ocorrências', hint: 'exclui a série inteira', danger: true, run: removeAll });
+      openChoicePortal(e.currentTarget, 'Excluir agenda recorrente', options);
     };
     modal.querySelector('#evDuplicateBtn').onclick = (e) => {
       e.stopPropagation();

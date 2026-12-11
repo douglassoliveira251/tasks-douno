@@ -204,7 +204,7 @@ export function renderCalendarMonth(body){
     </div>
     <button type="button" class="cal-day-add" id="calDayAdd">${calIcon('plus', 15)} Adicionar neste dia</button>`;
   panel.querySelectorAll('[data-event-id]').forEach(el => {
-    el.onclick = () => { const ev = G.state.events.find(x => x.id === el.dataset.eventId); if(ev) openEventComposer(ev); };
+    el.onclick = () => { const ev = G.state.events.find(x => x.id === el.dataset.eventId); if(ev) openEventComposer(ev, G.calSelectedDate); };
   });
   panel.querySelectorAll('[data-task-id]').forEach(el => {
     el.onclick = () => { G.currentView = 'tasks'; G.activeTaskId = el.dataset.taskId; G.creatingNewTask = false; render(); };
@@ -380,7 +380,7 @@ export function renderCalendarWeek(body){
   }).join('') + segs.map(sg => {
     if(sg.hol) return `<div class="cal-hol cal-allday-hol" title="${escapeHtml(sg.hol.name)}${sg.hol.optional ? ' (ponto facultativo)' : ''}" style="grid-row:${sg.lane + 1}; grid-column:${sg.start + 2} / ${sg.end + 3};">${HOL_FLAG}<span>${escapeHtml(sg.hol.name)}</span></div>`;
     const ev = sg.ev, c = eventColor(ev), evCat = eventPrimaryTagName(ev);
-    return `<div class="cal-event-pill cal-allday-seg" data-event-id="${ev.id}" title="${escapeHtml(ev.title||'Sem título')}" style="grid-row:${sg.lane + 1}; grid-column:${sg.start + 2} / ${sg.end + 3}; background:${c}22; --evc:${c};"><span class="cal-event-title">${escapeHtml(ev.title||'Sem título')}</span><small class="cal-evb-meta"><span class="cal-evb-time">${calIcon('clock')} Dia todo</span>${evCat ? `<span class="cal-evb-cat">${escapeHtml(evCat)}</span>` : ''}</small></div>`;
+    return `<div class="cal-event-pill cal-allday-seg" data-event-id="${ev.id}" data-occ="${days[sg.start]}" title="${escapeHtml(ev.title||'Sem título')}" style="grid-row:${sg.lane + 1}; grid-column:${sg.start + 2} / ${sg.end + 3}; background:${c}22; --evc:${c};"><span class="cal-event-title">${escapeHtml(ev.title||'Sem título')}</span><small class="cal-evb-meta"><span class="cal-evb-time">${calIcon('clock')} Dia todo</span>${evCat ? `<span class="cal-evb-cat">${escapeHtml(evCat)}</span>` : ''}</small></div>`;
   }).join('');
   wrap.appendChild(alldayRow);
 
@@ -451,7 +451,7 @@ export function renderCalendarWeek(body){
       block.classList.add(bh < 38 ? 'sz-s' : (bh < 62 ? 'sz-m' : 'sz-l'));
       if(bh >= 90){ block.classList.add('tall'); block.style.setProperty('--tl', Math.max(1, Math.floor((bh - 56) / 17))); }
       block.innerHTML = `<b class="cal-event-title">${escapeHtml(ev.title||'Sem título')}</b><small class="cal-evb-meta"><span class="cal-evb-time">${calIcon('clock')} ${ev.startTime}${ev.endTime ? ' – ' + ev.endTime : ''}</span>${evCat ? `<span class="cal-evb-cat">${escapeHtml(evCat)}</span>` : ''}</small>`;
-      block.onclick = (e) => { e.stopPropagation(); openEventComposer(ev); };
+      block.onclick = (e) => { e.stopPropagation(); openEventComposer(ev, dStr); };
       col.appendChild(block);
     });
     col.addEventListener('click', (e) => {
@@ -479,7 +479,7 @@ export function renderCalendarWeek(body){
   body.appendChild(layout);
 
   alldayRow.querySelectorAll('.cal-event-pill').forEach(pill => {
-    pill.onclick = (e) => { e.stopPropagation(); const ev = G.state.events.find(x=>x.id===pill.dataset.eventId); if(ev) openEventComposer(ev); };
+    pill.onclick = (e) => { e.stopPropagation(); const ev = G.state.events.find(x=>x.id===pill.dataset.eventId); if(ev) openEventComposer(ev, pill.dataset.occ); };
   });
 
   // a visão semanal sempre abre a partir das 7h (antes disso quase não há agendas).
@@ -571,7 +571,7 @@ export function renderCalendarDay(body){
         ${ev.recurrence && ev.recurrence !== 'none' ? `<span>${calIcon('repeat')} Recorrente</span>` : ''}
         ${eventPrimaryTagName(ev) ? `<span class="cal-dayblk-cat">${escapeHtml(eventPrimaryTagName(ev))}</span>` : ''}
       </small>`;
-    blk.onclick = (e) => { e.stopPropagation(); openEventComposer(ev); };
+    blk.onclick = (e) => { e.stopPropagation(); openEventComposer(ev, dateStr); };
     lane.appendChild(blk);
   });
   if(isToday){
@@ -608,7 +608,7 @@ export function renderCalendarDay(body){
       <div class="cal-day-tasks">${dayTasks.map(t => taskHtml(t, false)).join('')}${lateTasks.map(t => taskHtml(t, true)).join('')}</div>` : ''}
     <button type="button" class="cal-day-add" id="calDayAdd" style="margin-top:auto;">${calIcon('plus', 15)} Adicionar neste dia</button>`;
   side.querySelectorAll('[data-event-id]').forEach(el => {
-    el.onclick = () => { const ev = G.state.events.find(x => x.id === el.dataset.eventId); if(ev) openEventComposer(ev); };
+    el.onclick = () => { const ev = G.state.events.find(x => x.id === el.dataset.eventId); if(ev) openEventComposer(ev, dateStr); };
   });
   side.querySelectorAll('[data-task-id]').forEach(el => {
     el.onclick = () => { G.currentView = 'tasks'; G.activeTaskId = el.dataset.taskId; G.creatingNewTask = false; render(); };
@@ -645,13 +645,13 @@ export function renderCalendarAgenda(body){
       <div class="cal-ag-date"><small>${isToday ? 'Hoje · ' : ''}${WEEKDAY_LABELS[d.getDay()]}</small><b>${d.getDate()}</b><small>${MONTH_LABELS[d.getMonth()].slice(0, 3)}</small></div>
       <div class="cal-ag-items">
         ${hol ? `<div class="cal-ag-item hol"><span class="tm">${HOL_FLAG}</span><div><b>${escapeHtml(hol.name)}</b><small>${hol.optional ? 'Ponto facultativo' : 'Feriado nacional'}</small></div></div>` : ''}
-        ${evs.map(ev => `<div class="cal-ag-item" data-event-id="${ev.id}" style="--c:${eventColor(ev)}"><span class="tm">${ev.startTime || 'Dia todo'}</span><i></i><div><b>${escapeHtml(ev.title || 'Sem título')}</b><small>${ev.startTime ? ev.startTime + (ev.endTime ? ' – ' + ev.endTime : '') : 'Dia inteiro'}${(ev.attendees || []).length ? ' · ' + ev.attendees.length + (ev.attendees.length === 1 ? ' pessoa' : ' pessoas') : ''}${ev.recurrence && ev.recurrence !== 'none' ? ' · Recorrente' : ''}</small></div></div>`).join('')}
+        ${evs.map(ev => `<div class="cal-ag-item" data-event-id="${ev.id}" data-occ="${ds}" style="--c:${eventColor(ev)}"><span class="tm">${ev.startTime || 'Dia todo'}</span><i></i><div><b>${escapeHtml(ev.title || 'Sem título')}</b><small>${ev.startTime ? ev.startTime + (ev.endTime ? ' – ' + ev.endTime : '') : 'Dia inteiro'}${(ev.attendees || []).length ? ' · ' + ev.attendees.length + (ev.attendees.length === 1 ? ' pessoa' : ' pessoas') : ''}${ev.recurrence && ev.recurrence !== 'none' ? ' · Recorrente' : ''}</small></div></div>`).join('')}
         ${tks.map(t => `<div class="cal-ag-item task" data-task-id="${t.id}"><span class="tm">${calIcon('task', 15)}</span><i></i><div><b>${escapeHtml(t.title || 'Sem título')}</b><small>Tarefa · prazo${t.dueTime ? ' ' + t.dueTime : ''}</small></div></div>`).join('')}
       </div></div>`;
   }
   card.innerHTML = any ? html : '<div class="cal-ag-empty">Nada marcado nos próximos 30 dias.</div>';
   card.querySelectorAll('[data-event-id]').forEach(el => {
-    el.onclick = () => { const ev = G.state.events.find(x => x.id === el.dataset.eventId); if(ev) openEventComposer(ev); };
+    el.onclick = () => { const ev = G.state.events.find(x => x.id === el.dataset.eventId); if(ev) openEventComposer(ev, el.dataset.occ); };
   });
   card.querySelectorAll('[data-task-id]').forEach(el => {
     el.onclick = () => { G.currentView = 'tasks'; G.activeTaskId = el.dataset.taskId; G.creatingNewTask = false; render(); };

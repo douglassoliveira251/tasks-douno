@@ -1,3 +1,6 @@
+## [3.72.0] - 2026-12-11
+- Calendário: excluir uma agenda recorrente pergunta **só esta ocorrência**, **esta e as seguintes** ou **todas**. "Só esta" grava a data em `exdates` (a série continua); "esta e as seguintes" encerra a série no dia anterior (`recurrenceEndDate`); na primeira ocorrência só há "só esta" e "todas". As visões do calendário passam o dia clicado ao abrir a agenda (`openEventComposer(ev, dia)`). Agenda que não repete mantém a confirmação simples. Limitação: no Outlook a exclusão de uma única ocorrência ainda não é replicada (o encerramento da série é). Novo `tests/specs/calendar-excluir-ocorrencia.spec.js`.
+
 ## [3.71.1] - 2026-12-10
 - PWA: o voltar do aparelho não sai mais do app. Uma entrada-guarda no fundo do histórico absorve o voltar no primeiro nível; com tarefa ou nota aberta (celular), o voltar fecha o item e fechar pela tela desfaz a entrada. Só liga no app instalado (display-mode standalone / iOS) ou com `localStorage.dounoGuardVoltar = '1'` (testes); no navegador comum o histórico segue como antes. Novo `tests/specs/voltar-pwa.spec.js`.
 

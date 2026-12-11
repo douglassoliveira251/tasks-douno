@@ -22,6 +22,7 @@ export function eventsInScope(){
    do período, e em cada repetição também. */
 export function eventStartsOn(ev, dateStr){
   if(!ev.date || !dateStr) return false;
+  if(ev.exdates && ev.exdates.length && ev.exdates.includes(dateStr)) return false; // ocorrência excluída só dela
   if(ev.date === dateStr) return true;
   const rec = ev.recurrence;
   if(!rec || rec === 'none' || dateStr < ev.date) return false;
@@ -47,6 +48,17 @@ export function eventOccursOn(ev, dateStr){
     if(eventStartsOn(ev, k ? addDaysStr(dateStr, -k) : dateStr)) return true;
   }
   return false;
+}
+/* data de início da ocorrência que cobre o dia clicado (agenda de vários dias: o dia clicado pode ser o 2º ou 3º) */
+export function occurrenceStartFor(ev, dateStr){
+  if(!ev || !dateStr) return ev ? ev.date : null;
+  const utc = d => { const [y, m, dd] = d.split('-').map(Number); return Date.UTC(y, m - 1, dd); };
+  const span = ev.endDate && ev.endDate > ev.date ? Math.min(400, Math.round((utc(ev.endDate) - utc(ev.date)) / 86400000)) : 0;
+  for(let k = 0; k <= span; k++){
+    const d = k ? addDaysStr(dateStr, -k) : dateStr;
+    if(eventStartsOn(ev, d)) return d;
+  }
+  return ev.date;
 }
 export function eventsOnDate(list, dateStr){
   return list.filter(ev => eventOccursOn(ev, dateStr)).sort((a,b) => (a.startTime||'00:00').localeCompare(b.startTime||'00:00'));

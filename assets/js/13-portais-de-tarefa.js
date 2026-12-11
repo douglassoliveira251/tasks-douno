@@ -129,6 +129,28 @@ export function openConfirmPortal(anchorBtn, message, onConfirm, confirmLabel){
   portal.querySelector('#confirmActionOk').onclick = () => { closeConfirmPortal(); onConfirm(); };
   portal.querySelector('#confirmActionCancel').focus();
 }
+/* Pergunta com várias respostas (ex.: excluir só esta ocorrência, esta e as seguintes, ou todas). options: [{label, hint, danger, run}] */
+export function openChoicePortal(anchorBtn, message, options){
+  const portal = ensureConfirmPortal();
+  portal.innerHTML = `
+    <div class="confirm-action-msg">${escapeHtml(message)}</div>
+    <div class="confirm-choice-list">${options.map((o, i) => `<button type="button" class="confirm-choice${o.danger ? ' danger' : ''}" data-i="${i}"><b>${escapeHtml(o.label)}</b>${o.hint ? `<small>${escapeHtml(o.hint)}</small>` : ''}</button>`).join('')}</div>
+    <div class="confirm-action-buttons"><button type="button" class="btn ghost small" id="confirmActionCancel">Cancelar</button></div>
+  `;
+  portal.classList.add('show');
+  const rect = anchorBtn.getBoundingClientRect();
+  const w = portal.offsetWidth || 260, h = portal.offsetHeight || 180;
+  let top = rect.bottom + 6;
+  if(top + h > window.innerHeight - 8) top = rect.top - h - 6;
+  top = Math.max(8, Math.min(window.innerHeight - h - 8, top));
+  const left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.right - w));
+  portal.style.top = Math.round(top) + 'px';
+  portal.style.left = Math.round(left) + 'px';
+  portal.onclick = e => e.stopPropagation();
+  portal.querySelector('#confirmActionCancel').onclick = () => closeConfirmPortal();
+  portal.querySelectorAll('.confirm-choice').forEach(b => { b.onclick = () => { const o = options[Number(b.dataset.i)]; closeConfirmPortal(); o.run(); }; });
+  portal.querySelector('.confirm-choice').focus();
+}
 /* fecha ao clicar/tocar fora (mesmo em áreas que bloqueiam o clique), com Esc ou ao redimensionar */
 document.addEventListener('mousedown', closeConfirmPortal, true);
 document.addEventListener('touchstart', closeConfirmPortal, true);
